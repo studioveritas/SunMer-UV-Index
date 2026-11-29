@@ -18,7 +18,9 @@ const meta: ProviderMeta = {
   licence: "Met Office Weather DataHub terms",
   attribution: "Contains Met Office data",
   url: "https://datahub.metoffice.gov.uk/",
-  revalidateMinutes: Number(process.env.MET_OFFICE_REFRESH_MINUTES ?? 180),
+  // A blank or invalid setting falls back to 180: a cache of 0 would refetch on
+  // every request and spend the 360-a-day free quota within minutes.
+  revalidateMinutes: Math.max(60, Number(process.env.MET_OFFICE_REFRESH_MINUTES) || 180),
 };
 
 const BASE = "https://data.hub.api.metoffice.gov.uk/sitespecific/v0/point/hourly";
