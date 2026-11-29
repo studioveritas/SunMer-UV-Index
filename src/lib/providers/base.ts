@@ -27,7 +27,10 @@ export async function cachedFetch(
     next: { revalidate: revalidateMinutes * 60 },
   } as RequestInit);
   if (!res.ok) {
-    throw new Error(`${res.status} ${res.statusText} from ${new URL(url).host}`);
+    // Keep the provider's own explanation (e.g. "subscription validation failed"), trimmed, for /api/health.
+    let detail = "";
+    try { detail = (await res.text()).replace(/\s+/g, " ").slice(0, 200); } catch {}
+    throw new Error(`${res.status} ${res.statusText} from ${new URL(url).host}${detail ? `: ${detail}` : ""}`);
   }
   return res;
 }
