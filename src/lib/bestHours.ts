@@ -42,8 +42,8 @@ export function bestHours(curve: UvCurve, day: Date, lat: number, lon: number, n
   let cur: BandSegment | null = null;
   for (let t = dayStart; t <= dayEnd; t += 60_000) {
     const level: BandLevel = t < rise || t > set ? "dark" : levelOf(uviAt(curve, t));
-    const iso = new Date(t).toISOString();
     if (!cur || cur.level !== level) {
+      const iso = new Date(t).toISOString();
       if (cur) cur.end = iso;
       cur = { start: iso, end: iso, level };
       segments.push(cur);

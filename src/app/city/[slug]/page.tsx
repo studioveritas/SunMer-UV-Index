@@ -83,9 +83,9 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
             <h1 className="label">{city.name}: {night ? "tomorrow's" : "today's"} peak UV <PaletteDots /></h1>
             <p className="sublabel">
               {night ? "After sunset. Showing tomorrow" : !headlineCategory ? "Waiting for sources" : phase === "dusk" ? (
-                <>Golden hour. <span className="desc-classic">Shades of rose &amp; lavender</span><span className="desc-vibrant">Shades of pink &amp; violet</span></>
+                <>Golden hour. <span className="desc-classic">Shades of rose &amp; lavender</span><span className="desc-vibrant">Shades of pink &amp; violet</span><span className="desc-sunmer">{band?.label} UV</span></>
               ) : (
-                <><span className="desc-classic">{DESCRIPTOR[headlineCategory]}</span><span className="desc-vibrant">{VIBRANT_DESCRIPTOR[headlineCategory]}</span></>
+                <><span className="desc-classic">{DESCRIPTOR[headlineCategory]}</span><span className="desc-vibrant">{VIBRANT_DESCRIPTOR[headlineCategory]}</span><span className="desc-sunmer">{band?.label} UV</span></>
               )}
             </p>
           </div>

@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { CityUv } from "@/lib/types";
 import type { Week } from "@/lib/week";
 import { vibrantFor } from "@/lib/vibrant";
@@ -8,9 +9,9 @@ const rgba = (c: string, a: number) => {
   return `rgba(${n[0]}, ${n[1]}, ${n[2]}, ${a})`;
 };
 const dm = (date: string, tz: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00Z`)).toUpperCase();
+  dtf("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00Z`)).toUpperCase();
 const wd = (date: string, tz: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" }).format(new Date(`${date}T12:00:00Z`)).toUpperCase();
+  dtf("en-GB", { timeZone: tz, weekday: "short" }).format(new Date(`${date}T12:00:00Z`)).toUpperCase();
 
 /**
  * Week ahead card for Instagram: one bar per day, each coloured by its own

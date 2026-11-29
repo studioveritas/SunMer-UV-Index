@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { dtf } from "@/lib/fmt";
+
+import { useState } from "react";
+import { useLook } from "./LookDock";
 
 type Format = "story" | "post";
 const LABEL: Record<Format, string> = { story: "Instagram Story", post: "Instagram Post" };
@@ -12,10 +15,10 @@ const SIZE: Record<Format, string> = { story: "1080 × 1920", post: "1080 × 135
  * post straight to Instagram); elsewhere the file downloads.
  */
 export function CardDownload({ slug, cityName, compact = false, kind = "day" }: { slug: string; cityName: string; compact?: boolean; kind?: "day" | "week" }) {
-  const [look, setLook] = useState("vibrant");
+  const ls = useLook();
+  const look = ls ? (ls.look === "sunmer" ? `sunmer&mode=${ls.mode}` : "vibrant") : "sunmer&mode=dark";
   const [busy, setBusy] = useState<Format | null>(null);
   const [msg, setMsg] = useState("");
-  useEffect(() => setLook("vibrant"), []);
 
   const url = (f: Format, dl = false) => `/api/card/${slug}?format=${f}&look=${look}${kind === "week" ? "&kind=week" : ""}${dl ? "&download=1" : ""}`;
 
@@ -26,7 +29,7 @@ export function CardDownload({ slug, cityName, compact = false, kind = "day" }: 
       const res = await fetch(url(f));
       if (!res.ok) throw new Error();
       const blob = await res.blob();
-      const date = new Intl.DateTimeFormat("en-CA").format(new Date());
+      const date = dtf("en-CA").format(new Date());
       const file = new File([blob], `uv-${slug}-${date}-${kind === "week" ? "week-" : ""}${f}.png`, { type: "image/png" });
       const touch = matchMedia("(pointer: coarse)").matches;
       if (touch && navigator.canShare?.({ files: [file] })) {

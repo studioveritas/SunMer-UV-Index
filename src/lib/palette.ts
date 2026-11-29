@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { WhoCategory } from "./types";
 
 /**
@@ -44,13 +45,13 @@ export const DESCRIPTOR: Record<WhoCategory, string> = {
 
 /** "06/ 10/ 2026", as in the reference. */
 export function displayDate(d: Date, tz: string): string {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(d);
+  const p = dtf("en-GB", { timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(d);
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
   return `${get("day")}/ ${get("month")}/ ${get("year")}`;
 }
 
 export function displayTime(iso: string, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return dtf("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
 /**

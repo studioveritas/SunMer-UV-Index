@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getValidation } from "@/lib/validation";
@@ -18,7 +19,7 @@ const sourceName = (id: string) => (id === "consensus" ? "Our consensus" : getPr
 function Comparison({ ground, satellite }: { ground: { time: string; uvi: number }[]; satellite: { time: string; uvi: number | null }[] }) {
   const W = 640, H = 220, padL = 28, padB = 24, padT = 10;
   const hour = (iso: string) => {
-    const p = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date(iso));
+    const p = dtf("en-GB", { timeZone: TZ, hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date(iso));
     return Number(p.find((x) => x.type === "hour")!.value) + Number(p.find((x) => x.type === "minute")!.value) / 60;
   };
   const h0 = 6, h1 = 20;

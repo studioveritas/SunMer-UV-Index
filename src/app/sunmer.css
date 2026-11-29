@@ -1,0 +1,131 @@
+/*
+ * SUNMER look: the Day Shield pack register.
+ * Black (or white) ground, white (or black) type, SunMer orange #F2683F,
+ * red-orange #E2512F, deep red #C93A22, orange contour lines.
+ * Activated by <html data-look="sunmer" data-mode="dark|light">; dark leads.
+ * Shares Vibrant's layout (vibrant.css) and re-colours it. The user picks the
+ * mode, so the page does not follow the sun's night palette in this look.
+ * Selectors start with `:root[data-look="sunmer"] body` so they outrank the
+ * base night rules without !important.
+ */
+:root[data-look="sunmer"] {
+  --o1: #F2683F; --o2: #E2512F; --o3: #C93A22; --o4: #F7A27E;
+  --font-figure: "Zalando Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-wide: "Zalando Sans Expanded", "Zalando Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-label: "IBM Plex Mono", ui-monospace, monospace;
+}
+:root[data-look="sunmer"][data-mode="dark"],
+:root[data-look="sunmer"][data-mode="dark"] body {
+  --paper: #0c0c0d; --ink: #f5f3f0; --muted: #a29c96; --rule: rgba(245,243,240,.15);
+  --card: #151516; --track: rgba(245,243,240,.1); --contour: url("/contour-dark.svg");
+  color-scheme: dark;
+}
+:root[data-look="sunmer"][data-mode="light"],
+:root[data-look="sunmer"][data-mode="light"] body {
+  --paper: #ffffff; --ink: #1b1b1d; --muted: #6c6a6f; --rule: rgba(27,27,29,.14);
+  --card: #f6f4f1; --track: rgba(27,27,29,.08); --contour: url("/contour-light.svg");
+  color-scheme: light;
+}
+:root[data-look="sunmer"] { background: var(--paper); }
+:root[data-look="sunmer"] body { background: var(--paper); color: var(--ink); font-family: var(--font-figure); overflow-x: clip; }
+
+/* Ground: contour lines instead of the colour field */
+:root[data-look="sunmer"] body .field-clip { background-image: var(--contour); background-size: 560px 560px; background-repeat: repeat; opacity: .5; }
+:root[data-look="sunmer"][data-mode="light"] body .field-clip { opacity: .42; }
+:root[data-look="sunmer"] body .field, :root[data-look="sunmer"] body .field-low, :root[data-look="sunmer"] body .stars { display: none; }
+
+/* Type */
+:root[data-look="sunmer"] body h1.label { font-family: var(--font-wide); font-weight: 800; text-transform: none; letter-spacing: -.035em; line-height: 1; font-size: clamp(2.2rem, 7.4vw, 4.6rem); max-width: 16ch; }
+:root[data-look="sunmer"] body .label { font-family: var(--font-label); font-weight: 500; }
+:root[data-look="sunmer"] body .sublabel { display: inline-block; background: var(--ink); color: var(--paper); padding: .3rem .5rem; border-radius: 3px; font-weight: 500; letter-spacing: .04em; }
+:root[data-look="sunmer"] body .sublabel:empty { display: none; }
+:root[data-look="sunmer"] body .note { color: var(--muted); }
+:root[data-look="sunmer"] body .value { font-family: var(--font-figure); font-weight: 700; letter-spacing: -.03em; }
+:root[data-look="sunmer"] body .desc-classic, :root[data-look="sunmer"] body .desc-vibrant { display: none; }
+:root[data-look="sunmer"] body .desc-sunmer { display: inline; }
+.desc-sunmer { display: none; }
+
+/* The reading: an orange-red slab, like the pack label */
+:root[data-look="sunmer"] body .reading {
+  position: relative; overflow: hidden; border-radius: 3px; margin: 1.2rem 0 2rem; padding: clamp(1rem, 3vw, 1.6rem);
+  min-height: clamp(12rem, 34vw, 22rem); color: #0c0c0d;
+  background: url("/contour-slab.svg") 0 0 / 420px 420px repeat, linear-gradient(155deg, var(--o3), var(--o2) 55%, var(--o1));
+}
+:root[data-look="sunmer"] body .big {
+  font-family: var(--font-wide); font-weight: 800; letter-spacing: -.06em; line-height: .8; color: #0c0c0d;
+  margin-right: 0; font-size: clamp(8rem, 30vw, 19rem); text-align: right;
+}
+:root[data-look="sunmer"] body .big small { color: #0c0c0d; font-family: var(--font-label); font-weight: 600; font-size: .8rem; letter-spacing: .04em; }
+:root[data-look="sunmer"] body .reading .glyph { color: #0c0c0d; left: clamp(1rem, 3vw, 1.6rem); bottom: clamp(1rem, 3vw, 1.6rem); }
+:root[data-look="sunmer"] body .reading .glyph * { stroke: #0c0c0d; }
+
+/* Rows, numbers, tracks */
+:root[data-look="sunmer"] body .cities .name { font-family: var(--font-figure); font-weight: 700; text-transform: none; font-size: clamp(1.15rem, 2.6vw, 1.5rem); letter-spacing: -.01em; }
+:root[data-look="sunmer"] body .cities .uv { font-family: var(--font-wide); font-weight: 800; letter-spacing: -.05em; font-size: clamp(2.4rem, 8vw, 4.4rem); }
+:root[data-look="sunmer"] body .cities .track { background: var(--track); height: 4px; border-radius: 2px; }
+:root[data-look="sunmer"] body .cities .track span,
+:root[data-look="sunmer"] body .ladder .rung-bar span { background: linear-gradient(90deg, var(--o4), var(--o1) 40%, var(--o2) 70%, var(--o3)); background-size: var(--full, 100%) 100%; border-radius: 2px; }
+:root[data-look="sunmer"] body .ladder .rung-uv, :root[data-look="sunmer"] body .day .num, :root[data-look="sunmer"] body .days .n {
+  font-family: var(--font-wide); font-weight: 800; letter-spacing: -.05em;
+}
+:root[data-look="sunmer"] body .day.clear .num, :root[data-look="sunmer"] body .days .clear .n { color: transparent; -webkit-text-stroke: 1.2px var(--ink); }
+:root[data-look="sunmer"] body .week-head { font-family: var(--font-wide); font-weight: 800; text-transform: none; letter-spacing: -.035em; }
+:root[data-look="sunmer"] body .strip .stem { background: linear-gradient(to top, var(--o3), var(--o2) 55%, var(--o1)); border-radius: 3px 3px 1px 1px; }
+:root[data-look="sunmer"] body .bar { background: var(--track); border-radius: 3px; }
+:root[data-look="sunmer"] body .bar .fill { border-radius: 3px; background: linear-gradient(90deg, var(--o3), var(--o2), var(--o1)); }
+:root[data-look="sunmer"] body .bar .n { font-family: var(--font-wide); font-weight: 800; letter-spacing: -.04em; }
+:root[data-look="sunmer"] body .gauge { background: linear-gradient(to bottom, var(--o3), var(--o2) 35%, var(--o1) 65%, var(--o4)); }
+:root[data-look="sunmer"] body .gauge::after { background: var(--ink); }
+
+/* Best-hours band */
+:root[data-look="sunmer"] body .band { border-radius: 3px; }
+:root[data-look="sunmer"][data-mode="dark"] body .band .dark { background: #1c1c1e; }
+:root[data-look="sunmer"][data-mode="dark"] body .band .low { background: #4a3a33; }
+:root[data-look="sunmer"][data-mode="light"] body .band .dark { background: #ecebe9; }
+:root[data-look="sunmer"][data-mode="light"] body .band .low { background: #f7d2c2; }
+:root[data-look="sunmer"] body .band .moderate { background: var(--o1); }
+:root[data-look="sunmer"] body .band .high { background: var(--o3); }
+
+/* Controls */
+:root[data-look="sunmer"] body .tabs, :root[data-look="sunmer"] body .modes { border-color: var(--ink); border-radius: 3px; }
+:root[data-look="sunmer"] body .tabs button, :root[data-look="sunmer"] body .modes a { border-radius: 2px; font-weight: 500; }
+:root[data-look="sunmer"] body .tabs button[aria-selected="true"], :root[data-look="sunmer"] body .modes a[aria-current="page"] { background: var(--o2); color: #0c0c0d; }
+:root[data-look="sunmer"] body .modes { display: inline-flex; border: 1px solid var(--ink); padding: 3px; }
+:root[data-look="sunmer"] body .chip { border-radius: 3px; border-color: var(--rule); background: var(--card); backdrop-filter: none; }
+:root[data-look="sunmer"] body .chip[aria-pressed="true"] { background: var(--o2); color: #0c0c0d; border-color: var(--o2); }
+:root[data-look="sunmer"] body .action { color: var(--ink); background: none; }
+:root[data-look="sunmer"] body .action::after { border-radius: 3px; background: var(--o2); color: #0c0c0d; }
+:root[data-look="sunmer"] body .skin[aria-pressed="true"] { border-color: var(--o2); box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--o2); }
+:root[data-look="sunmer"] body .sky .back::before { border-radius: 3px; background: var(--o2); color: #0c0c0d; }
+:root[data-look="sunmer"] body .status li { border-color: var(--ink); }
+:root[data-look="sunmer"] body .status li.on { background: var(--o2) !important; border-color: var(--o2) !important; }
+:root[data-look="sunmer"] body .card-preview, :root[data-look="sunmer"] body .share-grid img { border-radius: 3px; }
+:root[data-look="sunmer"] body .curve text { fill: var(--muted); }
+:root[data-look="sunmer"] body footer { color: var(--muted); }
+
+@media (max-width: 560px) {
+  :root[data-look="sunmer"] body .big { font-size: 40vw; margin-right: 0; }
+  :root[data-look="sunmer"] body .reading { min-height: 11rem; }
+}
+
+/* ---------- Look and mode dock (both looks) ---------- */
+.dock { position: fixed; z-index: 40; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 6px; padding: 5px;
+  border-radius: 99px; background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--rule);
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); }
+.dock .seg { display: inline-flex; border-radius: 99px; }
+.dock button { border: 0; background: none; color: var(--ink); padding: 9px 12px; min-height: 36px; border-radius: 99px; font: 500 12px/1 "IBM Plex Mono", ui-monospace, monospace; cursor: pointer; }
+.dock button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+:root[data-look="sunmer"] .dock { border-radius: 4px; }
+:root[data-look="sunmer"] .dock .seg, :root[data-look="sunmer"] .dock button { border-radius: 3px; }
+:root[data-look="sunmer"] .dock button[aria-pressed="true"] { background: var(--o2); color: #0c0c0d; }
+.dock .sep { width: 1px; background: var(--rule); margin: 4px 2px; }
+body { padding-bottom: 64px; }
+
+/* Apple Weather mark (attribution) */
+.apple-mark { display: inline-flex; align-items: center; gap: .5rem; margin: .4rem 0 .6rem; color: var(--muted); }
+.apple-mark img { height: 14px; width: auto; display: block; }
+.apple-mark .on-dark { display: none; }
+:root[data-look="sunmer"][data-mode="dark"] .apple-mark .on-dark,
+html:not([data-look="sunmer"]) body:has(.page[data-phase="night"]) .apple-mark .on-dark { display: block; }
+:root[data-look="sunmer"][data-mode="dark"] .apple-mark .on-light,
+html:not([data-look="sunmer"]) body:has(.page[data-phase="night"]) .apple-mark .on-light { display: none; }

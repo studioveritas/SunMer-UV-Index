@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   // h5wasm ships a WebAssembly build; keep it out of the bundler.
   serverExternalPackages: ["h5wasm", "web-push"],
   // Share-card fonts are read from disk at runtime; make sure they ship.
-  outputFileTracingIncludes: { "/api/card/[city]": ["./assets/fonts/**"] },
+  outputFileTracingIncludes: { "/api/card/[city]": ["./assets/fonts/**", "./public/contour-*.svg"] },
   async headers() {
     return [
       {

@@ -1,7 +1,8 @@
+import { dtf } from "@/lib/fmt";
 /** YYYY-MM-DD for a given instant in a given IANA timezone. */
 export function localDate(instant: Date, tz: string): string {
   // en-CA formats as YYYY-MM-DD
-  return new Intl.DateTimeFormat("en-CA", {
+  return dtf("en-CA", {
     timeZone: tz,
     year: "numeric",
     month: "2-digit",
@@ -48,5 +49,5 @@ export function round1(n: number): number {
 }
 
 export function localHour(instant: Date, tz: string): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", hour12: false }).format(instant)) % 24;
+  return Number(dtf("en-GB", { timeZone: tz, hour: "numeric", hour12: false }).format(instant)) % 24;
 }

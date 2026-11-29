@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { CityUv } from "@/lib/types";
 import { vibrantFor } from "@/lib/vibrant";
 import { whoBand } from "@/lib/who";
@@ -8,9 +9,9 @@ const rgba = (c: string, a: number) => {
   return `rgba(${n[0]}, ${n[1]}, ${n[2]}, ${a})`;
 };
 const time = (iso: string, tz: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  dtf("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const stamp = (d: Date, tz: string) => {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "2-digit" }).formatToParts(d);
+  const p = dtf("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "2-digit" }).formatToParts(d);
   const g = (t: string) => p.find((x) => x.type === t)?.value ?? "";
   return `${g("day")}${g("month").toUpperCase()}'${g("year")}`;
 };

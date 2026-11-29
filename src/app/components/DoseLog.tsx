@@ -1,5 +1,7 @@
 "use client";
 
+import { dtf } from "@/lib/fmt";
+
 import { useEffect, useMemo, useState } from "react";
 import { burnMinutes, doseBetween, effectiveSpf, medFor, type UvCurve } from "@/lib/burn";
 import { useSkin } from "@/lib/client/useSkin";
@@ -7,7 +9,7 @@ import { useSkin } from "@/lib/client/useSkin";
 interface Session { start: number; end: number | null; spf: number }
 
 const fmtTime = (t: number, tz: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+  dtf("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(t));
 
 /**
  * Personal dose so far. Log time outside (a live timer or quick add);

@@ -254,3 +254,34 @@ temperature (`src/lib/providers/conditions.ts`). Failures fall back to
 **Quota**: spots skip Met Office (its free 360 calls/day stays with the 20
 cities). Spots use KNMI/TEMIS, CAMS and MET Norway. 46 spots add roughly
 2,200 Open-Meteo calls a day at the 60-minute cache, inside the free 10,000.
+
+## v0.8: SunMer look, Apple Weather, Swiss resorts
+
+**Looks.** SunMer leads, in dark mode: black ground, white type, SunMer
+orange #F2683F / red-orange #E2512F / deep red #C93A22, orange contour lines
+(tileable SVGs in `public/`, made by `scripts/make-contours.py`, same method
+as the SunMer Tap app). A light mode swaps the black for white. Vibrant stays
+as a user option. Everyone gets a small switch (bottom right): SunMer / Vibrant
+and Dark / Light, remembered per device (`sunmer:look`, `sunmer:mode`);
+`?look=vibrant` or `?mode=light` in a URL also work. `sunmer.css` re-colours
+Vibrant's layout; the SunMer look ignores the sun's night palette because the
+user picks the mode. Fonts: Zalando Sans / Zalando Sans Expanded (Diatype
+stand-ins from the brand toolkit) and IBM Plex Mono. Instagram and link-preview
+cards follow the visitor's look (`/api/card/:slug?look=sunmer&mode=dark`); the
+default is SunMer dark. The week card still uses the Vibrant layout.
+
+**Apple Weather** (`src/lib/providers/appleWeather.ts`), a seventh source,
+hourly and cloud-adjusted. By default it goes through SunMer Tap's WeatherKit
+endpoint (tap.sunmer.co/api/weather/v1/forecast), which already holds the
+Apple keys and caches per 0.05° point, so this project needs no secrets. Add
+the same four WEATHERKIT_* variables here to call Apple directly; set
+APPLE_WEATHER=off to switch it off. Apple's whole-number UV is refined inside
+its own rounding band (Apple 1 → 0.5–1.4). Attribution: the Apple Weather mark
+and legal link sit in the footer, as Apple requires.
+
+**Switzerland**: Zermatt, Verbier, Saas-Fee, Crans-Montana, St. Moritz, Davos
+Klosters, Laax, Engelberg-Titlis, Grindelwald, Andermatt (34 resorts in all).
+
+**Build memory fix.** Date formatters are cached (`src/lib/fmt.ts`). One
+`Intl.DateTimeFormat` per hourly value made the build peak near 5 GB; it now
+peaks around 0.4 GB and prerenders 86 pages in seconds.

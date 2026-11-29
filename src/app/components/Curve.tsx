@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { HourlyValue, ObservedLayer } from "@/lib/types";
 import { localDate } from "@/lib/time";
 
@@ -8,7 +9,7 @@ import { localDate } from "@/lib/time";
 export function Curve({ observed, forecast, tz }: { observed: ObservedLayer; forecast: HourlyValue[]; tz: string }) {
   const W = 640, H = 220, padL = 28, padB = 24, padT = 10;
   const hourOf = (iso: string) => {
-    const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date(iso));
+    const p = dtf("en-GB", { timeZone: tz, hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date(iso));
     return Number(p.find((x) => x.type === "hour")!.value) + Number(p.find((x) => x.type === "minute")!.value) / 60;
   };
   const h0 = 5, h1 = 21;

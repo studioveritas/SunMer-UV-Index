@@ -58,19 +58,28 @@ export function mergeObserved(forecast: UvCurve, observed: { time: string; uvi: 
 
 export function uviAt(curve: UvCurve, t: number): number {
   if (curve.length === 0) return 0;
-  const first = Date.parse(curve[0].time);
-  const last = Date.parse(curve[curve.length - 1].time);
-  if (t < first) return t < first - 3600_000 ? 0 : curve[0].uvi;
-  if (t > last) return t > last + 3600_000 ? 0 : curve[curve.length - 1].uvi;
-  for (let i = 1; i < curve.length; i++) {
-    const t1 = Date.parse(curve[i].time);
-    if (t <= t1) {
-      const t0 = Date.parse(curve[i - 1].time);
-      const f = t1 === t0 ? 1 : (t - t0) / (t1 - t0);
-      return curve[i - 1].uvi + f * (curve[i].uvi - curve[i - 1].uvi);
-    }
+  // Parse each curve's timestamps once, then binary search. This runs once a
+  // minute across a day for burn time, dose and best hours, so re-parsing every
+  // ISO string on every call made builds slow and memory-hungry.
+  const ts = curveTimes(curve);
+  const n = ts.length;
+  if (t < ts[0]) return t < ts[0] - 3600_000 ? 0 : curve[0].uvi;
+  if (t > ts[n - 1]) return t > ts[n - 1] + 3600_000 ? 0 : curve[n - 1].uvi;
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ts[mid] < t) lo = mid; else hi = mid; }
+  if (t <= ts[lo]) return curve[lo].uvi;
+  const f = ts[hi] === ts[lo] ? 1 : (t - ts[lo]) / (ts[hi] - ts[lo]);
+  return curve[lo].uvi + f * (curve[hi].uvi - curve[lo].uvi);
+}
+
+const parsedTimes = new WeakMap<UvCurve, Float64Array>();
+function curveTimes(curve: UvCurve): Float64Array {
+  let ts = parsedTimes.get(curve);
+  if (!ts || ts.length !== curve.length) {
+    ts = Float64Array.from(curve, (p) => Date.parse(p.time));
+    parsedTimes.set(curve, ts);
   }
-  return curve[curve.length - 1].uvi;
+  return ts;
 }
 
 /** Erythemal dose in J/m² between two instants (1 UVI = 0.025 W/m²), divided by SPF. */

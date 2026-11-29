@@ -42,7 +42,7 @@ export function demoCityUv(city: City): CityUv {
   const readings: UvReading[] = PROVIDERS.map((p) => {
     if (!p.covers(city) || city.skip?.includes(p.meta.id) || p.meta.id === "meteo-france") return emptyReading(p.meta, p.covers(city) ? "not_configured" : "not_covered");
     const clear = p.meta.kind === "clear-sky";
-    const days = { "met-office": 2, cams: 5, dwd: 3, "knmi-temis": 6, "met-norway": 7 }[p.meta.id as string] ?? 3;
+    const days = { "met-office": 2, "apple-weather": 5, cams: 5, dwd: 3, "knmi-temis": 6, "met-norway": 7 }[p.meta.id as string] ?? 3;
     let hourly: HourlyValue[] = [];
     for (let d = 0; d < days; d++) {
       const cloud = clear ? 1 : 0.55 + rnd() * 0.4;

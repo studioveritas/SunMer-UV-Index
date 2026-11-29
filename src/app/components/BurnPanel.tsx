@@ -1,5 +1,7 @@
 "use client";
 
+import { dtf } from "@/lib/fmt";
+
 import { useEffect, useMemo, useState } from "react";
 import { SKIN_TYPES, burnMinutes, effectiveSpf, peakStart, type UvCurve } from "@/lib/burn";
 import { useSkin } from "@/lib/client/useSkin";
@@ -28,7 +30,7 @@ export function BurnPanel({ curve, tz }: { curve: UvCurve; tz: string }) {
     return {
       nowMin: burnMinutes(curve, now, skin, factor),
       peakMin: peak ? burnMinutes(curve, peak, skin, factor) : null,
-      peakAt: peak ? new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(peak) : null,
+      peakAt: peak ? dtf("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(peak) : null,
       factor,
     };
   }, [curve, skin, spf, application, now, tz]);

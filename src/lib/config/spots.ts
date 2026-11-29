@@ -45,12 +45,12 @@ const GLACIER = [9, 10, 11, 12, 1, 2, 3, 4, 5];
 
 const uk = (s: Omit<Spot, "country" | "tz" | "base" | "ref" | "skip">): Spot => ({ ...s, ...SEA_SKIP, country: "GB", tz: "Europe/London", base: 0, ref: 0 });
 const frSea = (s: Omit<Spot, "country" | "tz" | "base" | "ref" | "skip">): Spot => ({ ...s, ...SEA_SKIP, country: "FR", tz: "Europe/Paris", base: 0, ref: 0 });
-const ski = (country: "FR" | "AT" | "IT", s: Omit<Spot, "country" | "tz" | "kind" | "ref" | "skip">): Spot => ({
+const ski = (country: "FR" | "AT" | "IT" | "CH", s: Omit<Spot, "country" | "tz" | "kind" | "ref" | "skip">): Spot => ({
   ...s,
   ...SEA_SKIP,
   kind: "ski",
   country,
-  tz: { FR: "Europe/Paris", AT: "Europe/Vienna", IT: "Europe/Rome" }[country],
+  tz: { FR: "Europe/Paris", AT: "Europe/Vienna", IT: "Europe/Rome", CH: "Europe/Zurich" }[country],
   ref: s.base,
 });
 
@@ -109,6 +109,17 @@ export const SNOW_SPOTS: Spot[] = [
   ski("IT", { slug: "livigno", name: "Livigno", region: "Lombardy", lat: 46.538, lon: 10.136, base: 1816, slopes: 2300, summit: 2797, blurb: "High duty-free valley, Olympic 2026 venue", season: LONG_WINTER }),
   ski("IT", { slug: "madonna-di-campiglio", name: "Madonna di Campiglio", region: "Trentino", lat: 46.229, lon: 10.827, base: 1550, slopes: 2000, summit: 2504, blurb: "Brenta Dolomites", season: WINTER }),
   ski("IT", { slug: "sestriere", name: "Sestriere", region: "Piedmont", lat: 44.958, lon: 6.879, base: 2035, slopes: 2400, summit: 2823, blurb: "Via Lattea, Turin 2006 venue", season: WINTER }),
+  // Switzerland
+  ski("CH", { slug: "zermatt", name: "Zermatt", region: "Valais", lat: 46.02, lon: 7.749, base: 1620, slopes: 2900, summit: 3883, glacier: true, blurb: "Matterhorn glacier paradise, skiing all year", season: GLACIER }),
+  ski("CH", { slug: "verbier", name: "Verbier", region: "Valais", lat: 46.096, lon: 7.228, base: 1500, slopes: 2300, summit: 3330, blurb: "4 Vallées. Mont Fort and big off-piste", season: WINTER }),
+  ski("CH", { slug: "saas-fee", name: "Saas-Fee", region: "Valais", lat: 46.108, lon: 7.928, base: 1800, slopes: 2900, summit: 3600, glacier: true, blurb: "Car-free village under the Fee glacier", season: GLACIER }),
+  ski("CH", { slug: "crans-montana", name: "Crans-Montana", region: "Valais", lat: 46.311, lon: 7.481, base: 1500, slopes: 2200, summit: 3000, glacier: true, blurb: "South-facing balcony over the Rhône valley", season: WINTER }),
+  ski("CH", { slug: "st-moritz", name: "St. Moritz", region: "Graubünden", lat: 46.498, lon: 9.838, base: 1822, slopes: 2400, summit: 3057, blurb: "Engadin sun, Corviglia and Diavolezza", season: WINTER }),
+  ski("CH", { slug: "davos", name: "Davos Klosters", region: "Graubünden", lat: 46.802, lon: 9.836, base: 1560, slopes: 2200, summit: 2844, blurb: "Parsenn and Jakobshorn", season: WINTER }),
+  ski("CH", { slug: "laax", name: "Laax", region: "Graubünden", lat: 46.809, lon: 9.257, base: 1100, slopes: 2000, summit: 3018, glacier: true, blurb: "Freestyle capital, Vorab glacier", season: WINTER }),
+  ski("CH", { slug: "engelberg", name: "Engelberg-Titlis", region: "Central Switzerland", lat: 46.82, lon: 8.407, base: 1050, slopes: 2100, summit: 3020, glacier: true, blurb: "Titlis glacier, steep and snow-sure", season: GLACIER }),
+  ski("CH", { slug: "grindelwald", name: "Grindelwald", region: "Jungfrau Region", lat: 46.624, lon: 8.041, base: 1034, slopes: 1900, summit: 2971, blurb: "Under the Eiger, First and Kleine Scheidegg", season: WINTER }),
+  ski("CH", { slug: "andermatt", name: "Andermatt", region: "Uri", lat: 46.636, lon: 8.594, base: 1444, slopes: 2200, summit: 2961, blurb: "Gemsstock, one of the snowiest in the Alps", season: WINTER }),
 ];
 
 export const SPOTS: Spot[] = [...SEA_SPOTS, ...SNOW_SPOTS];
@@ -118,4 +129,4 @@ export function getSpot(slug: string): Spot | undefined {
 }
 
 export const SPORT_LABEL: Record<SpotKind, string> = { surf: "Surf", beach: "Beach", ski: "Ski" };
-export const COUNTRY_LABEL: Record<string, string> = { GB: "United Kingdom", FR: "France", AT: "Austria", IT: "Italy" };
+export const COUNTRY_LABEL: Record<string, string> = { GB: "United Kingdom", FR: "France", AT: "Austria", IT: "Italy", CH: "Switzerland" };

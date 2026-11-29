@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
@@ -9,6 +10,7 @@ import { DESCRIPTOR, displayDate, displayTime, phaseSky } from "@/lib/palette";
 import { moonGlyphSvg, sunGlyphSvg } from "@/lib/glyph";
 import { whoCategory } from "@/lib/who";
 import { VibrantCard } from "../vibrantCard";
+import { SunMerCard } from "../sunmerCard";
 import { WeekCard } from "../weekCard";
 import { buildWeek } from "@/lib/week";
 
@@ -32,7 +34,8 @@ function rgba(c: string, a: number) {
 const svgSrc = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 
 /**
- * GET /api/card/:city?format=story|post|square|og&look=classic|vibrant&kind=day|week&download=1
+ * GET /api/card/:city?format=story|post|square|og&look=sunmer|vibrant|classic&mode=dark|light&kind=day|week&download=1
+ * Default: SunMer dark (the lead look).
  * Public: anyone (admin or visitor) can fetch and post it.
  * Today's sky orb as a shareable image. At night it shows tomorrow's peak
  * under a night sky, matching the page.
@@ -45,7 +48,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ city: string }>
   const params = new URL(req.url).searchParams;
   const format = (params.get("format") ?? "story") as keyof typeof FORMATS;
   const { width, height } = FORMATS[format] ?? FORMATS.story;
-  const look = params.get("look") === "classic" ? "classic" : "vibrant";
+  const lookParam = params.get("look");
+  const look = lookParam === "classic" ? "classic" : lookParam === "vibrant" ? "vibrant" : "sunmer";
+  const mode = params.get("mode") === "light" ? "light" : "dark";
   const download = params.get("download") === "1";
   const kind = params.get("kind") === "week" ? "week" : "day";
 
@@ -53,17 +58,36 @@ export async function GET(req: Request, ctx: { params: Promise<{ city: string }>
   // Spots carry their sport or altitude in the badge next to the date.
   const badge = spot ? (spot.kind === "ski" ? `${(spot.slopes ?? spot.base).toLocaleString("en-GB")} M` : spot.kind.toUpperCase()) : undefined;
   const host = (process.env.NEXT_PUBLIC_SITE_URL ?? "uv-europe").replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const date = new Intl.DateTimeFormat("en-CA", { timeZone: city.tz }).format(new Date());
+  const date = dtf("en-CA", { timeZone: city.tz }).format(new Date());
   const headers: Record<string, string> = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
-  if (download) headers["Content-Disposition"] = `attachment; filename="uv-${slug}-${date}-${kind === "week" ? "week-" : ""}${format}-${look}.png"`;
+  if (download) headers["Content-Disposition"] = `attachment; filename="uv-${slug}-${date}-${kind === "week" ? "week-" : ""}${format}-${look}${look === "sunmer" ? `-${mode}` : ""}.png"`;
 
   if (kind === "week") {
-    const files = look === "vibrant" ? ["plex-mono-400.woff", "plex-mono-300.woff", "plex-mono-500.woff"] : ["jost-400.woff", "jost-300.woff", "roboto-mono-400.woff"];
+    const wl = look === "classic" ? "classic" : "vibrant"; // SunMer week card: next build
+    const files = wl === "vibrant" ? ["plex-mono-400.woff", "plex-mono-300.woff", "plex-mono-500.woff"] : ["jost-400.woff", "jost-300.woff", "roboto-mono-400.woff"];
     const [f1, f2, f3] = await Promise.all(files.map(font));
-    const fonts = look === "vibrant"
+    const fonts = wl === "vibrant"
       ? [{ name: "Plex Mono", data: f1, weight: 400 as const }, { name: "Plex Mono Light", data: f2, weight: 300 as const }, { name: "Plex Mono Medium", data: f3, weight: 500 as const }]
       : [{ name: "Jost", data: f1, weight: 400 as const }, { name: "Jost Light", data: f2, weight: 300 as const }, { name: "Roboto Mono", data: f3, weight: 400 as const }];
-    return new ImageResponse(<WeekCard uv={uv} week={buildWeek(uv)} width={width} height={height} host={host} look={look} />, { width, height, fonts, headers });
+    return new ImageResponse(<WeekCard uv={uv} week={buildWeek(uv)} width={width} height={height} host={host} look={wl} />, { width, height, fonts, headers });
+  }
+
+  if (look === "sunmer") {
+    const [plexMedium, zal, zalWide, contour, slab] = await Promise.all([
+      font("plex-mono-500.woff"), font("zalando-700.woff"), font("zalando-expanded-800.woff"),
+      readFile(path.join(process.cwd(), "public", mode === "dark" ? "contour-dark.svg" : "contour-light.svg"), "utf8"),
+      readFile(path.join(process.cwd(), "public", "contour-slab.svg"), "utf8"),
+    ]);
+    return new ImageResponse(<SunMerCard uv={uv} width={width} height={height} host={host} badge={badge} mode={mode} contour={svgSrc(contour)} slab={svgSrc(slab)} />, {
+      width,
+      height,
+      fonts: [
+        { name: "Plex Mono Medium", data: plexMedium, weight: 500 },
+        { name: "Zalando", data: zal, weight: 700 },
+        { name: "Zalando Expanded", data: zalWide, weight: 800 },
+      ],
+      headers,
+    });
   }
 
   if (look === "vibrant") {

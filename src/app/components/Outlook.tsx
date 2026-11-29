@@ -1,10 +1,11 @@
+import { dtf } from "@/lib/fmt";
 import type { OutlookDay } from "@/lib/types";
 import { orbStyle } from "../ui";
 
 export function Outlook({ days, tz }: { days: OutlookDay[]; tz: string }) {
   if (!days.length) return <p className="note">No source reaches beyond today yet.</p>;
   const weekday = (date: string) =>
-    new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: tz }).format(new Date(`${date}T12:00:00Z`));
+    dtf("en-GB", { weekday: "short", timeZone: tz }).format(new Date(`${date}T12:00:00Z`));
   return (
     <>
       <div className="outlook">

@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -61,7 +62,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
   const ski = spot.kind === "ski";
   const snowy = surface === "fresh-snow" || surface === "snow";
   const suit = wetsuitFor(cond.seaC);
-  const inSeason = spot.season.includes(Number(new Intl.DateTimeFormat("en-GB", { timeZone: spot.tz, month: "numeric" }).format(now)));
+  const inSeason = spot.season.includes(Number(dtf("en-GB", { timeZone: spot.tz, month: "numeric" }).format(now)));
   const season = SEASON_COPY[seasonFor(now, spot.tz)];
   const back = ski ? { href: "/snow", label: "All resorts" } : { href: "/sea", label: "All spots" };
   const lift = s.raw !== null && c.todayMax !== null ? Math.round((s.factor - 1) * 100) : null;
@@ -77,7 +78,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
           <div>
             <h1 className="label">{spot.name}: {night ? "tomorrow's" : "today's"} peak UV {headlineLabel(spot)}</h1>
             <p className="sublabel">
-              {night ? "After sunset. Showing tomorrow" : category ? VIBRANT_DESCRIPTOR[category] : "Waiting for sources"}
+              {night ? "After sunset. Showing tomorrow" : category ? <><span className="desc-vibrant">{VIBRANT_DESCRIPTOR[category]}</span><span className="desc-sunmer">{band?.label} UV</span></> : "Waiting for sources"}
             </p>
           </div>
           <p className="label">{displayDate(now, spot.tz)}</p>

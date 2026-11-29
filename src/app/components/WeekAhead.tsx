@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { CityUv } from "@/lib/types";
 import type { Week, WeekDay } from "@/lib/week";
 import { whoBand } from "@/lib/who";
@@ -6,9 +7,9 @@ import { orbStyle } from "../ui";
 import { CardDownload } from "./CardDownload";
 
 const name = (d: WeekDay, tz: string, night: boolean, i: number) =>
-  d.isToday ? "Today" : night && i === 0 ? "Tomorrow" : new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "long" }).format(new Date(`${d.date}T12:00:00Z`));
-const short = (d: WeekDay, tz: string) => (d.isToday ? "Today" : new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" }).format(new Date(`${d.date}T12:00:00Z`)));
-const dayMonth = (d: WeekDay, tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(new Date(`${d.date}T12:00:00Z`));
+  d.isToday ? "Today" : night && i === 0 ? "Tomorrow" : dtf("en-GB", { timeZone: tz, weekday: "long" }).format(new Date(`${d.date}T12:00:00Z`));
+const short = (d: WeekDay, tz: string) => (d.isToday ? "Today" : dtf("en-GB", { timeZone: tz, weekday: "short" }).format(new Date(`${d.date}T12:00:00Z`)));
+const dayMonth = (d: WeekDay, tz: string) => dtf("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(new Date(`${d.date}T12:00:00Z`));
 
 export function WeekAhead({ uv, week }: { uv: CityUv; week: Week }) {
   const { city } = uv;

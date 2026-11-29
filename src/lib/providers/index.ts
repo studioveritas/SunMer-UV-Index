@@ -6,13 +6,14 @@ import { metNorway } from "./metNorway";
 import { cams } from "./cams";
 import { dwd } from "./dwd";
 import { meteoFrance } from "./meteoFrance";
+import { appleWeather } from "./appleWeather";
 
 /**
  * Order matters for display only. The three "core" national services
  * are listed first: Met Office (UK), KNMI (NL), MET Norway.
- * CAMS, DWD and Météo-France add depth and regional authority.
+ * Apple Weather, CAMS, DWD and Météo-France add depth and regional authority.
  */
-export const PROVIDERS: Provider[] = [metOffice, knmiTemis, metNorway, cams, dwd, meteoFrance];
+export const PROVIDERS: Provider[] = [metOffice, knmiTemis, metNorway, appleWeather, cams, dwd, meteoFrance];
 
 export const CORE_PROVIDERS: ProviderId[] = ["met-office", "knmi-temis", "met-norway"];
 

@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import { createHash } from "node:crypto";
 import webpush, { type PushSubscription } from "web-push";
 import { store } from "./store";
@@ -89,7 +90,7 @@ export async function runAlerts(): Promise<{ checked: number; sent: number; remo
 
     const now = new Date();
     const today = localDate(now, city.tz);
-    const localHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: city.tz }).format(now));
+    const localHour = Number(dtf("en-GB", { hour: "numeric", hour12: false, timeZone: city.tz }).format(now));
     const sentHeadsUp = Boolean(await store.get(`alerts:sent:${id}:${today}:heads-up`));
     const sentNow = Boolean(await store.get(`alerts:sent:${id}:${today}:now`));
 

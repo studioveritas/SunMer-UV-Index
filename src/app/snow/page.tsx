@@ -10,7 +10,7 @@ import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
 
 export const revalidate = 900;
-export const metadata: Metadata = { title: "Snow: UV in the Alps", description: "UV on the slopes at the top ski resorts in France, Austria and Italy, corrected for altitude and snow." };
+export const metadata: Metadata = { title: "Snow: UV in the Alps", description: "UV on the slopes at the top ski resorts in France, Austria, Italy and Switzerland, corrected for altitude and snow." };
 
 export default async function SnowPage() {
   const spots = await getSnowUv();
@@ -23,7 +23,7 @@ export default async function SnowPage() {
         <div className="head">
           <div>
             <h1 className="label">Today&apos;s UV on the slopes</h1>
-            <p className="sublabel">{spots.length} ski resorts in France, Austria and Italy</p>
+            <p className="sublabel">{spots.length} ski resorts in France, Austria, Italy and Switzerland</p>
           </div>
           <p className="label">{displayDate(new Date(), "Europe/Paris")}</p>
         </div>
@@ -33,6 +33,7 @@ export default async function SnowPage() {
           { title: "France", spots: spots.filter((s) => s.spot.country === "FR") },
           { title: "Austria", spots: spots.filter((s) => s.spot.country === "AT") },
           { title: "Italy", spots: spots.filter((s) => s.spot.country === "IT") },
+          { title: "Switzerland", spots: spots.filter((s) => s.spot.country === "CH") },
         ]} />
         <p className="note" style={{ marginTop: "2rem" }}>
           Peak UV at typical skiing altitude, corrected for height and snow cover. Open a resort for the summit and village. <Link href="/sea">Sea</Link> · <Link href="/">Cities</Link>

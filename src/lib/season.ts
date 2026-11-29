@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 /**
  * Seasons decide what the app leads with. Meteorological seasons, Europe.
  * Autumn and winter lead with Snow; summer with Sea; spring shows both,
@@ -6,7 +7,7 @@
 export type Season = "autumn" | "winter" | "spring" | "summer";
 
 export function seasonFor(d: Date, tz = "Europe/Amsterdam"): Season {
-  const m = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, month: "numeric" }).format(d));
+  const m = Number(dtf("en-GB", { timeZone: tz, month: "numeric" }).format(d));
   if (m >= 9 && m <= 11) return "autumn";
   if (m === 12 || m <= 2) return "winter";
   if (m <= 5) return "spring";

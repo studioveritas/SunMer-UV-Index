@@ -73,7 +73,7 @@ describe("spots", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(SEA_SPOTS.filter((s) => s.country === "GB").length).toBeGreaterThanOrEqual(10);
     expect(SEA_SPOTS.filter((s) => s.country === "FR").length).toBeGreaterThanOrEqual(8);
-    for (const c of ["FR", "AT", "IT"]) expect(SNOW_SPOTS.filter((s) => s.country === c).length).toBeGreaterThanOrEqual(6);
+    for (const c of ["FR", "AT", "IT", "CH"]) expect(SNOW_SPOTS.filter((s) => s.country === c).length).toBeGreaterThanOrEqual(6);
     for (const s of SNOW_SPOTS) {
       expect(s.base).toBeLessThan(s.slopes!);
       expect(s.slopes!).toBeLessThanOrEqual(s.summit!);
@@ -96,5 +96,29 @@ describe("spots", () => {
       expect(slopes.uvi!).toBeGreaterThanOrEqual(village.uvi!);
       expect(s.factor).toBeGreaterThan(1);
     }
+  });
+});
+
+describe("Apple Weather", async () => {
+  const { parseWeatherKit, parseTapProxy, refineUv } = await import("../src/lib/providers/appleWeather");
+  it("keeps refined UV inside Apple's whole-number band", () => {
+    const noon = Date.parse("2026-06-21T11:30:00Z");
+    for (const a of [0, 1, 3, 6]) {
+      const v = refineUv(a, noon, 45.3, 6.58, 0.2);
+      if (a === 0) expect(v).toBeLessThanOrEqual(0.4);
+      else { expect(v).toBeGreaterThanOrEqual(a - 0.5); expect(v).toBeLessThanOrEqual(a + 0.4); }
+    }
+    expect(refineUv(4, Date.parse("2026-06-21T23:00:00Z"), 45.3, 6.58, 0)).toBe(0); // night
+  });
+  it("parses WeatherKit forecastHourly", () => {
+    const json = { forecastHourly: { hours: [{ forecastStart: "2026-11-29T11:00:00Z", uvIndex: 1, cloudCover: 0.1 }, { forecastStart: "2026-11-29T12:00:00Z" }] } };
+    const h = parseWeatherKit(json, 45.3, 6.58);
+    expect(h).toHaveLength(1);
+    expect(h[0].time).toBe("2026-11-29T11:00:00.000Z");
+    expect(h[0].uvi).toBeGreaterThanOrEqual(0.5);
+  });
+  it("parses the SunMer Tap proxy (local times + offset → UTC)", () => {
+    const json = { utc_offset_seconds: 3600, hourly: { time: ["2026-11-29T12:00", "2026-11-29T13:00"], uv_index: [0.6, null] } };
+    expect(parseTapProxy(json)).toEqual([{ time: "2026-11-29T11:00:00.000Z", uvi: 0.6 }]);
   });
 });

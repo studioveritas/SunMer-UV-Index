@@ -1,3 +1,4 @@
+import { dtf } from "@/lib/fmt";
 import type { CityUv, UvKind, WhoCategory } from "./types";
 import type { UvCurve } from "./burn";
 import { bestHours } from "./bestHours";
@@ -55,7 +56,7 @@ function curveFor(uv: CityUv, date: string, max: number): UvCurve {
   const { city } = uv;
   const day = uv.uvCurve.filter((p) => localDate(new Date(p.time), city.tz) === date);
   // Use the forecast curve only if it covers the middle of that day.
-  const hours = day.map((p) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: city.tz, hour: "numeric", hourCycle: "h23" }).format(new Date(p.time))));
+  const hours = day.map((p) => Number(dtf("en-GB", { timeZone: city.tz, hour: "numeric", hourCycle: "h23" }).format(new Date(p.time))));
   if (day.length >= 6 && hours.some((h) => h >= 11) && hours.some((h) => h <= 14)) return day;
   return bellCurve(date, max, city.lat, city.lon);
 }

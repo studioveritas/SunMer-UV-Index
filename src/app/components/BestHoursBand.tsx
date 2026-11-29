@@ -1,6 +1,7 @@
+import { dtf } from "@/lib/fmt";
 import type { BestHours } from "@/lib/bestHours";
 
-const t = (iso: string, tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const t = (iso: string, tz: string) => dtf("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 /** Sunrise to sunset as one strip: low UV (sky), moderate (gold), high (scarlet). */
 export function BestHoursBand({ best, tz }: { best: BestHours; tz: string }) {

@@ -14,7 +14,8 @@ export type ProviderId =
   | "met-norway"
   | "cams"
   | "dwd"
-  | "meteo-france";
+  | "meteo-france"
+  | "apple-weather";
 
 export type UvKind = "cloud-adjusted" | "clear-sky";
 export type Resolution = "hourly" | "daily-max" | "solar-noon";
