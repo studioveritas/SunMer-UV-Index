@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { SpotUv } from "@/lib/spotService";
 import { SPORT_LABEL } from "@/lib/config/spots";
 import { SURFACES } from "@/lib/exposure";
+import type { WxSummary } from "@/lib/wxList";
+import { WindLine } from "./wind/WindLine";
 
 const fmtM = (m: number) => `${m.toLocaleString("en-GB")} m`;
 
@@ -16,7 +18,7 @@ function meta(s: SpotUv): string {
 }
 
 /** Grouped rows, strongest UV first within each group. Same row design as the city list. */
-export function SpotList({ groups }: { groups: { title: string; spots: SpotUv[] }[] }) {
+export function SpotList({ groups, wx = {} }: { groups: { title: string; spots: SpotUv[] }[]; wx?: Record<string, WxSummary> }) {
   return (
     <>
       {groups.map((g) => (
@@ -33,6 +35,7 @@ export function SpotList({ groups }: { groups: { title: string; spots: SpotUv[] 
                       <span className="name">{s.spot.name}</span>
                       <span className="country">{s.spot.region}</span>
                       <span className="spot-meta">{meta(s)}</span>
+                      <WindLine h={wx[s.spot.slug]?.h ?? null} verdict={wx[s.spot.slug]?.verdict} topGust={wx[s.spot.slug]?.topGust} />
                     </span>
                     <span className="track" aria-hidden>
                       <span style={{ ["--w" as string]: `${w}%`, ["--full" as string]: `${(100 / Math.max(1, w)) * 100}%` }} />

@@ -8,12 +8,15 @@ import { Sky } from "../ui";
 import { ModeNav } from "../components/ModeNav";
 import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
+import { wxSummaries } from "@/lib/wxList";
+import { WindMap } from "../components/wind/WindMap";
 
 export const revalidate = 900;
 export const metadata: Metadata = { title: "Sea: UV at surf and beach spots", description: "UV at the top surf and beach spots in the UK and France, with sea temperature, waves and reflection." };
 
 export default async function SeaPage() {
   const spots = await getSeaUv();
+  const wx = await wxSummaries(spots.map((s) => s.spot));
   const top = Math.max(-1, ...spots.map((s) => s.uv.consensus.todayMax ?? -1));
   const { phase } = sunInfo(getCity("london")!);
   return (
@@ -29,7 +32,15 @@ export default async function SeaPage() {
         </div>
         <ModeNav active="sea" />
         <SeasonNote mode="sea" />
-        <SpotList groups={[
+        <div className="map-wrap">
+          <WindMap
+            label="Animated wind at the surf and beach spots"
+            terrain={0.4}
+            points={spots.map(({ spot }) => ({ slug: spot.slug, href: `/spot/${spot.slug}`, name: spot.name, lat: spot.lat, lon: spot.lon, dir: wx[spot.slug]?.h?.dir ?? null, wind: wx[spot.slug]?.h?.wind ?? null, gust: wx[spot.slug]?.topGust ?? wx[spot.slug]?.h?.gust ?? null }))}
+          />
+          <p className="map-tag"><span className="label">Wind now</span> dots by gust strength · tap one</p>
+        </div>
+        <SpotList wx={wx} groups={[
           { title: "United Kingdom", spots: spots.filter((s) => s.spot.country === "GB") },
           { title: "France", spots: spots.filter((s) => s.spot.country === "FR") },
         ]} />

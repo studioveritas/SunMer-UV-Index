@@ -42,16 +42,23 @@ export function parseMetOffice(json: unknown): { time: string; uvi: number }[] {
     }));
 }
 
+/** The one Met Office request per place; the wind and rain layer reuses it (same cache entry, no extra quota). */
+export function metOfficeRequest(city: { lat: number; lon: number }) {
+  return {
+    url: `${BASE}?latitude=${city.lat.toFixed(4)}&longitude=${city.lon.toFixed(4)}&excludeParameterMetadata=true`,
+    revalidateMinutes: meta.revalidateMinutes,
+    init: { headers: { apikey: process.env.MET_OFFICE_API_KEY ?? "", accept: "application/json" } },
+  };
+}
+
 export const metOffice: Provider = {
   meta,
   isConfigured: () => Boolean(process.env.MET_OFFICE_API_KEY),
   covers: () => true,
   async fetchCity(city: City): Promise<UvReading> {
     try {
-      const url = `${BASE}?latitude=${city.lat.toFixed(4)}&longitude=${city.lon.toFixed(4)}&excludeParameterMetadata=true`;
-      const res = await cachedFetch(url, meta.revalidateMinutes, {
-        headers: { apikey: process.env.MET_OFFICE_API_KEY!, accept: "application/json" },
-      });
+      const r = metOfficeRequest(city);
+      const res = await cachedFetch(r.url, r.revalidateMinutes, r.init);
       const hourly = parseMetOffice(await res.json());
       const daily = dailyMaxFromHourly(hourly, city.tz);
       const today = localDate(new Date(), city.tz);

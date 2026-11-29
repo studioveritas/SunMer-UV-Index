@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
 import "./vibrant.css";
 import "./sunmer.css";
+import "./wind.css";
 import { PROVIDERS } from "@/lib/providers";
 import { knmiObservedMeta } from "@/lib/providers/knmiObserved";
 import { demoMode } from "@/lib/demo";

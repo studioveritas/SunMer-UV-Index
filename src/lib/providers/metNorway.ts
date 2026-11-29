@@ -33,16 +33,23 @@ export function parseMetNorway(json: unknown): { time: string; uvi: number }[] {
     .filter((t): t is { time: string; uvi: number } => typeof t.uvi === "number");
 }
 
+/** The one MET Norway request per place; the wind and rain layer reuses it. */
+export function metNorwayRequest(city: { lat: number; lon: number }) {
+  return {
+    url: `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${city.lat.toFixed(4)}&lon=${city.lon.toFixed(4)}`,
+    revalidateMinutes: meta.revalidateMinutes,
+    init: { headers: { "User-Agent": process.env.METNO_USER_AGENT ?? "" } },
+  };
+}
+
 export const metNorway: Provider = {
   meta,
   isConfigured: () => Boolean(process.env.METNO_USER_AGENT),
   covers: () => true,
   async fetchCity(city: City): Promise<UvReading> {
     try {
-      const url = `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${city.lat.toFixed(4)}&lon=${city.lon.toFixed(4)}`;
-      const res = await cachedFetch(url, meta.revalidateMinutes, {
-        headers: { "User-Agent": process.env.METNO_USER_AGENT! },
-      });
+      const r = metNorwayRequest(city);
+      const res = await cachedFetch(r.url, r.revalidateMinutes, r.init);
       const hourly = parseMetNorway(await res.json());
       const daily = dailyMaxFromHourly(hourly, city.tz);
       const today = localDate(new Date(), city.tz);

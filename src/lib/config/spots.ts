@@ -30,6 +30,8 @@ export interface Spot extends City {
   ref: number;
   /** Ski: glacier = snow and skiing in autumn and late spring. */
   glacier?: boolean;
+  /** Sea spots: compass bearing the beach looks out to sea (offshore wind blows from the opposite side). */
+  facing?: number;
   /** Months the spot is "in season" for its sport (1 = Jan). */
   season: number[];
 }
@@ -56,29 +58,29 @@ const ski = (country: "FR" | "AT" | "IT" | "CH", s: Omit<Spot, "country" | "tz" 
 
 export const SEA_SPOTS: Spot[] = [
   // United Kingdom
-  uk({ slug: "fistral", name: "Fistral", region: "Cornwall", kind: "surf", lat: 50.417, lon: -5.101, blurb: "Newquay. The UK's surf capital", season: SURF_UK }),
-  uk({ slug: "watergate-bay", name: "Watergate Bay", region: "Cornwall", kind: "beach", lat: 50.444, lon: -5.043, blurb: "Two miles of open sand, kite and surf", season: ALL_YEAR }),
-  uk({ slug: "porthleven", name: "Porthleven", region: "Cornwall", kind: "surf", lat: 50.083, lon: -5.317, blurb: "Reef break for experienced surfers", season: SURF_UK }),
-  uk({ slug: "croyde", name: "Croyde", region: "Devon", kind: "surf", lat: 51.131, lon: -4.237, blurb: "North Devon's punchy beach break", season: SURF_UK }),
-  uk({ slug: "woolacombe", name: "Woolacombe", region: "Devon", kind: "beach", lat: 51.172, lon: -4.21, blurb: "Long sandy beach, gentle surf", season: ALL_YEAR }),
-  uk({ slug: "llangennith", name: "Llangennith", region: "Wales", kind: "surf", lat: 51.6, lon: -4.292, blurb: "Gower. Wales's most consistent beach", season: SURF_UK }),
-  uk({ slug: "freshwater-west", name: "Freshwater West", region: "Wales", kind: "surf", lat: 51.656, lon: -5.064, blurb: "Pembrokeshire. Powerful and open to swell", season: SURF_UK }),
-  uk({ slug: "saltburn", name: "Saltburn", region: "Northern England", kind: "surf", lat: 54.585, lon: -0.97, blurb: "North Sea surf under the pier", season: SURF_UK }),
-  uk({ slug: "thurso-east", name: "Thurso East", region: "Scotland", kind: "surf", lat: 58.596, lon: -3.515, blurb: "Cold-water reef, world-class in winter", season: SURF_UK }),
-  uk({ slug: "portrush", name: "Portrush", region: "Northern Ireland", kind: "surf", lat: 55.207, lon: -6.652, blurb: "East Strand on the Causeway Coast", season: SURF_UK }),
-  uk({ slug: "bournemouth", name: "Bournemouth", region: "South Coast", kind: "beach", lat: 50.716, lon: -1.875, blurb: "Seven miles of sand, year-round swimmers", season: BEACH }),
-  uk({ slug: "brighton", name: "Brighton", region: "South Coast", kind: "beach", lat: 50.819, lon: -0.137, blurb: "Shingle beach, sea swims all winter", season: BEACH }),
+  uk({ slug: "fistral", facing: 300, name: "Fistral", region: "Cornwall", kind: "surf", lat: 50.417, lon: -5.101, blurb: "Newquay. The UK's surf capital", season: SURF_UK }),
+  uk({ slug: "watergate-bay", facing: 285, name: "Watergate Bay", region: "Cornwall", kind: "beach", lat: 50.444, lon: -5.043, blurb: "Two miles of open sand, kite and surf", season: ALL_YEAR }),
+  uk({ slug: "porthleven", facing: 225, name: "Porthleven", region: "Cornwall", kind: "surf", lat: 50.083, lon: -5.317, blurb: "Reef break for experienced surfers", season: SURF_UK }),
+  uk({ slug: "croyde", facing: 270, name: "Croyde", region: "Devon", kind: "surf", lat: 51.131, lon: -4.237, blurb: "North Devon's punchy beach break", season: SURF_UK }),
+  uk({ slug: "woolacombe", facing: 270, name: "Woolacombe", region: "Devon", kind: "beach", lat: 51.172, lon: -4.21, blurb: "Long sandy beach, gentle surf", season: ALL_YEAR }),
+  uk({ slug: "llangennith", facing: 275, name: "Llangennith", region: "Wales", kind: "surf", lat: 51.6, lon: -4.292, blurb: "Gower. Wales's most consistent beach", season: SURF_UK }),
+  uk({ slug: "freshwater-west", facing: 255, name: "Freshwater West", region: "Wales", kind: "surf", lat: 51.656, lon: -5.064, blurb: "Pembrokeshire. Powerful and open to swell", season: SURF_UK }),
+  uk({ slug: "saltburn", facing: 30, name: "Saltburn", region: "Northern England", kind: "surf", lat: 54.585, lon: -0.97, blurb: "North Sea surf under the pier", season: SURF_UK }),
+  uk({ slug: "thurso-east", facing: 0, name: "Thurso East", region: "Scotland", kind: "surf", lat: 58.596, lon: -3.515, blurb: "Cold-water reef, world-class in winter", season: SURF_UK }),
+  uk({ slug: "portrush", facing: 350, name: "Portrush", region: "Northern Ireland", kind: "surf", lat: 55.207, lon: -6.652, blurb: "East Strand on the Causeway Coast", season: SURF_UK }),
+  uk({ slug: "bournemouth", facing: 170, name: "Bournemouth", region: "South Coast", kind: "beach", lat: 50.716, lon: -1.875, blurb: "Seven miles of sand, year-round swimmers", season: BEACH }),
+  uk({ slug: "brighton", facing: 180, name: "Brighton", region: "South Coast", kind: "beach", lat: 50.819, lon: -0.137, blurb: "Shingle beach, sea swims all winter", season: BEACH }),
   // France
-  frSea({ slug: "hossegor", name: "Hossegor", region: "Landes", kind: "surf", lat: 43.668, lon: -1.444, blurb: "La Gravière. Europe's heaviest beach break", season: SURF_FR }),
-  frSea({ slug: "seignosse", name: "Seignosse", region: "Landes", kind: "surf", lat: 43.695, lon: -1.443, blurb: "Les Estagnots and Les Bourdaines", season: SURF_FR }),
-  frSea({ slug: "capbreton", name: "Capbreton", region: "Landes", kind: "surf", lat: 43.642, lon: -1.446, blurb: "Jetty peaks on the Gouf canyon", season: SURF_FR }),
-  frSea({ slug: "biarritz", name: "Biarritz", region: "Basque Coast", kind: "surf", lat: 43.48, lon: -1.566, blurb: "Côte des Basques, the birthplace of French surf", season: SURF_FR }),
-  frSea({ slug: "anglet", name: "Anglet", region: "Basque Coast", kind: "surf", lat: 43.515, lon: -1.53, blurb: "Les Cavaliers and eleven beaches in a row", season: SURF_FR }),
-  frSea({ slug: "guethary", name: "Guéthary", region: "Basque Coast", kind: "surf", lat: 43.426, lon: -1.611, blurb: "Parlementia, the big-wave reef", season: SURF_FR }),
-  frSea({ slug: "lacanau", name: "Lacanau", region: "Gironde", kind: "surf", lat: 45.001, lon: -1.202, blurb: "Bordeaux's beach, sandbanks for miles", season: SURF_FR }),
-  frSea({ slug: "la-torche", name: "La Torche", region: "Brittany", kind: "surf", lat: 47.839, lon: -4.35, blurb: "Finistère. Brittany's surf and windsurf point", season: SURF_FR }),
-  frSea({ slug: "les-sables", name: "Les Sables-d'Olonne", region: "Vendée", kind: "beach", lat: 46.496, lon: -1.783, blurb: "Atlantic beach town, Vendée Globe home", season: BEACH }),
-  frSea({ slug: "pampelonne", name: "Pampelonne", region: "Riviera", kind: "beach", lat: 43.229, lon: 6.662, blurb: "Saint-Tropez. Mediterranean light, long season", season: [4, 5, 6, 7, 8, 9, 10] }),
+  frSea({ slug: "hossegor", facing: 270, name: "Hossegor", region: "Landes", kind: "surf", lat: 43.668, lon: -1.444, blurb: "La Gravière. Europe's heaviest beach break", season: SURF_FR }),
+  frSea({ slug: "seignosse", facing: 275, name: "Seignosse", region: "Landes", kind: "surf", lat: 43.695, lon: -1.443, blurb: "Les Estagnots and Les Bourdaines", season: SURF_FR }),
+  frSea({ slug: "capbreton", facing: 265, name: "Capbreton", region: "Landes", kind: "surf", lat: 43.642, lon: -1.446, blurb: "Jetty peaks on the Gouf canyon", season: SURF_FR }),
+  frSea({ slug: "biarritz", facing: 290, name: "Biarritz", region: "Basque Coast", kind: "surf", lat: 43.48, lon: -1.566, blurb: "Côte des Basques, the birthplace of French surf", season: SURF_FR }),
+  frSea({ slug: "anglet", facing: 300, name: "Anglet", region: "Basque Coast", kind: "surf", lat: 43.515, lon: -1.53, blurb: "Les Cavaliers and eleven beaches in a row", season: SURF_FR }),
+  frSea({ slug: "guethary", facing: 290, name: "Guéthary", region: "Basque Coast", kind: "surf", lat: 43.426, lon: -1.611, blurb: "Parlementia, the big-wave reef", season: SURF_FR }),
+  frSea({ slug: "lacanau", facing: 270, name: "Lacanau", region: "Gironde", kind: "surf", lat: 45.001, lon: -1.202, blurb: "Bordeaux's beach, sandbanks for miles", season: SURF_FR }),
+  frSea({ slug: "la-torche", facing: 240, name: "La Torche", region: "Brittany", kind: "surf", lat: 47.839, lon: -4.35, blurb: "Finistère. Brittany's surf and windsurf point", season: SURF_FR }),
+  frSea({ slug: "les-sables", facing: 230, name: "Les Sables-d'Olonne", region: "Vendée", kind: "beach", lat: 46.496, lon: -1.783, blurb: "Atlantic beach town, Vendée Globe home", season: BEACH }),
+  frSea({ slug: "pampelonne", facing: 90, name: "Pampelonne", region: "Riviera", kind: "beach", lat: 43.229, lon: 6.662, blurb: "Saint-Tropez. Mediterranean light, long season", season: [4, 5, 6, 7, 8, 9, 10] }),
 ];
 
 export const SNOW_SPOTS: Spot[] = [

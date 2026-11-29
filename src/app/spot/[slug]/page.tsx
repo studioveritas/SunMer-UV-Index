@@ -17,6 +17,10 @@ import { Category, Gauge, MoonGlyph, Sky, SunGlyph } from "../../ui";
 import { CityTabs } from "../../components/CityTabs";
 import { WeekAhead } from "../../components/WeekAhead";
 import { BurnPanel } from "../../components/BurnPanel";
+import { WindPanel } from "../../components/wind/WindPanel";
+import { WxWeek } from "../../components/wind/WxWeek";
+import { Star } from "../../components/wind/Star";
+import { getWx } from "@/lib/wx";
 import { BestHoursBand } from "../../components/BestHoursBand";
 import { Outlook } from "../../components/Outlook";
 import { CardDownload } from "../../components/CardDownload";
@@ -47,7 +51,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
   const spot = getSpot(slug);
   if (!spot) notFound();
 
-  const s = await getSpotUv(spot);
+  const [s, wx] = await Promise.all([getSpotUv(spot), getWx(spot)]);
   const { uv, conditions: cond, ladder, surface, albedo } = s;
   const { consensus: c, uvCurve, outlook, sun, phase, generatedAt } = uv;
   const night = phase === "night";
@@ -83,6 +87,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
           </div>
           <p className="label">{displayDate(now, spot.tz)}</p>
         </div>
+        <Star slug={spot.slug} name={spot.name} />
 
         <p className="spot-intro">
           <span className="label">{SPORT_LABEL[spot.kind]} · {spot.region}, {COUNTRY_LABEL[spot.country] ?? spot.country}</span>
@@ -91,7 +96,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
 
         <CityTabs
           todayLabel={night ? "Tomorrow" : "Today"}
-          week={<WeekAhead uv={uv} week={buildWeek(uv)} />}
+          week={<><WeekAhead uv={uv} week={buildWeek(uv)} /><WxWeek wx={wx} tz={spot.tz} /></>}
           today={<>
             <div className="reading">
               <p className="big">{headline ?? "–"}<small>uvi</small></p>
@@ -112,6 +117,8 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
                 </p>
               </div>
             </div>
+
+            <WindPanel place={spot} wx={wx} />
 
             {ski && (
               <section className="block">
@@ -195,7 +202,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
                 Forecast UV from KNMI/TEMIS, Copernicus CAMS, Apple Weather and MET Norway{ski ? ` for the village (${m(spot.base)})` : " at the coast"}: {s.raw ?? "–"} today.
                 {ski && ` Raised to ${m(s.headlineM)}${snowy ? " and for snow cover" : ""}: ×${s.factor}.`}
                 {" "}Face dose adds half the ground&apos;s reflectance, because a vertical face sees half the ground.
-                {" "}{ski ? "Snow from Open-Meteo at slope height." : "Waves and sea temperature from the Open-Meteo Marine API."} Estimates, not medical advice.
+                {" "}{ski ? "Snow, wind and rain from Open-Meteo at slope height." : "Waves and sea temperature from the Open-Meteo Marine API; wind and rain from MET Norway and Open-Meteo."} Estimates, not medical advice.
                 {" "}Updated {displayTime(generatedAt, spot.tz)}.
               </p>
             </section>

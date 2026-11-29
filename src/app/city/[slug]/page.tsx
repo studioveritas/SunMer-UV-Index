@@ -19,6 +19,10 @@ import { Curve } from "../../components/Curve";
 import { Outlook } from "../../components/Outlook";
 import { CityTabs } from "../../components/CityTabs";
 import { WeekAhead } from "../../components/WeekAhead";
+import { WindPanel } from "../../components/wind/WindPanel";
+import { WxWeek } from "../../components/wind/WxWeek";
+import { Star } from "../../components/wind/Star";
+import { getWx } from "@/lib/wx";
 import { buildWeek } from "@/lib/week";
 import { VIBRANT_DESCRIPTOR } from "@/lib/vibrant";
 
@@ -55,7 +59,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   const city = getCity(slug);
   if (!city) notFound();
 
-  const uv = await getCityUv(city);
+  const [uv, wx] = await Promise.all([getCityUv(city), getWx(city)]);
   const { consensus: c, readings, hourlyCurve, uvCurve, outlook, observed, sun, phase, generatedAt } = uv;
   const week = buildWeek(uv);
   const night = phase === "night";
@@ -91,10 +95,11 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           </div>
           <p className="label">{displayDate(new Date(), city.tz)}</p>
         </div>
+        <Star slug={city.slug} name={city.name} />
 
         <CityTabs
           todayLabel={night ? "Tomorrow" : "Today"}
-          week={<WeekAhead uv={uv} week={week} />}
+          week={<><WeekAhead uv={uv} week={week} /><WxWeek wx={wx} tz={city.tz} /></>}
           today={<>
         <div className="reading">
           <p className="big">{headline ?? "–"}<small>uvi</small></p>
@@ -125,6 +130,8 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
             )}
           </div>
         </div>
+
+        <WindPanel place={city} wx={wx} />
 
         {!night && <BurnPanel curve={uvCurve} tz={city.tz} />}
 

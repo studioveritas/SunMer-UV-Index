@@ -8,12 +8,15 @@ import { Sky } from "../ui";
 import { ModeNav } from "../components/ModeNav";
 import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
+import { wxSummaries } from "@/lib/wxList";
+import { WindMap } from "../components/wind/WindMap";
 
 export const revalidate = 900;
 export const metadata: Metadata = { title: "Snow: UV in the Alps", description: "UV on the slopes at the top ski resorts in France, Austria, Italy and Switzerland, corrected for altitude and snow." };
 
 export default async function SnowPage() {
   const spots = await getSnowUv();
+  const wx = await wxSummaries(spots.map((s) => s.spot));
   const top = Math.max(-1, ...spots.map((s) => s.uv.consensus.todayMax ?? -1));
   const { phase } = sunInfo(getCity("munich")!);
   return (
@@ -29,7 +32,15 @@ export default async function SnowPage() {
         </div>
         <ModeNav active="snow" />
         <SeasonNote mode="snow" />
-        <SpotList groups={[
+        <div className="map-wrap">
+          <WindMap
+            label="Animated wind over the ski resorts"
+            terrain={1}
+            points={spots.map(({ spot }) => ({ slug: spot.slug, href: `/spot/${spot.slug}`, name: spot.name, lat: spot.lat, lon: spot.lon, dir: wx[spot.slug]?.h?.dir ?? null, wind: wx[spot.slug]?.h?.wind ?? null, gust: wx[spot.slug]?.topGust ?? wx[spot.slug]?.h?.gust ?? null }))}
+          />
+          <p className="map-tag"><span className="label">Wind now</span> dots by summit gust strength · tap one</p>
+        </div>
+        <SpotList wx={wx} groups={[
           { title: "France", spots: spots.filter((s) => s.spot.country === "FR") },
           { title: "Austria", spots: spots.filter((s) => s.spot.country === "AT") },
           { title: "Italy", spots: spots.filter((s) => s.spot.country === "IT") },

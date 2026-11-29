@@ -6,11 +6,15 @@ import { getCity } from "@/lib/config/cities";
 import { sunInfo } from "@/lib/service";
 import { ModeNav } from "./components/ModeNav";
 import { SEASON_COPY, seasonFor } from "@/lib/season";
+import { wxSummaries } from "@/lib/wxList";
+import { WindLine } from "./components/wind/WindLine";
+import { WindMap } from "./components/wind/WindMap";
 
 export const revalidate = 900;
 
 export default async function Home() {
   const cities = await getAllCitiesUv();
+  const wx = await wxSummaries(cities.map((c) => c.city));
   const ranked = [...cities].sort((a, b) => (b.consensus.todayMax ?? -1) - (a.consensus.todayMax ?? -1));
   const top = ranked[0]?.consensus.todayMax ?? null;
   const { phase } = sunInfo(getCity("amsterdam")!);
@@ -34,6 +38,14 @@ export default async function Home() {
           <Link href={`/${season.lead}`}>{season[season.lead]}</Link>
         </p>
 
+        <div className="map-wrap">
+          <WindMap
+            label="Animated wind across the cities"
+            points={cities.map(({ city }) => ({ slug: city.slug, href: `/city/${city.slug}`, name: city.name, lat: city.lat, lon: city.lon, dir: wx[city.slug]?.h?.dir ?? null, wind: wx[city.slug]?.h?.wind ?? null, gust: wx[city.slug]?.h?.gust ?? null }))}
+          />
+          <p className="map-tag"><span className="label">Wind now</span> dots by gust strength</p>
+        </div>
+
         <ol className="cities">
           {ranked.map(({ city, consensus }) => (
             <li key={city.slug}>
@@ -41,6 +53,7 @@ export default async function Home() {
                 <span>
                   <span className="name">{city.name}</span>
                   <span className="country">{city.country}</span>
+                  <WindLine h={wx[city.slug]?.h ?? null} verdict={wx[city.slug]?.verdict} />
                 </span>
                 <span className="track" aria-hidden>
                   <span

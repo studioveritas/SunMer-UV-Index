@@ -285,3 +285,27 @@ Klosters, Laax, Engelberg-Titlis, Grindelwald, Andermatt (34 resorts in all).
 **Build memory fix.** Date formatters are cached (`src/lib/fmt.ts`). One
 `Intl.DateTimeFormat` per hourly value made the build peak near 5 GB; it now
 peaks around 0.4 GB and prerenders 86 pages in seconds.
+
+## v0.9: wind, gusts and rain
+
+`src/lib/wx.ts` builds an hourly series (wind, gusts, direction, rain, chance
+of rain, temperature) from up to three forecasters and takes the median each
+hour (direction: speed-weighted vector mean):
+- **Met Office** Global Spot for cities: the same request the UV layer makes,
+  so the same cache entry and no extra calls against the 360-a-day quota.
+- **MET Norway** for cities and sea spots: again the UV layer's own request.
+- **Open-Meteo** everywhere, and alone at ski resorts, asked for slope height.
+
+On every city and spot page: live wind flowing over contour terrain, compass
+(green arc = offshore sector at surf spots), speed, gusts, Beaufort, wind
+chill, a 24-hour wind/gust strip, an hourly rain chart (outlined bars fall as
+snow at resorts), dry spells and the best three hours. Sport verdicts: surf =
+wind against the beach's facing bearing (offshore / cross / onshore); ski =
+estimated summit gusts (55 some holds, 72 holds likely, 90 top lifts shut,
+km/h). The week tab adds seven days of wind and rain.
+
+Lists (Cities, Sea, Snow) open with an animated wind map: places at their real
+positions, flow interpolated between their forecasts, dots by gust. Each row
+carries a one-line wind and rain summary. `/tracker` lines up starred places
+(Track button on every page, kept on the device) with UV, gusts, rain, best
+hours and a comparison table.
