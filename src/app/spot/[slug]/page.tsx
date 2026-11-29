@@ -192,7 +192,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
             <section className="block">
               <p className="label">How we work this out</p>
               <p className="note">
-                Forecast UV from KNMI/TEMIS, Copernicus CAMS and MET Norway{ski ? ` for the village (${m(spot.base)})` : " at the coast"}: {s.raw ?? "–"} today.
+                Forecast UV from KNMI/TEMIS, Copernicus CAMS, Apple Weather and MET Norway{ski ? ` for the village (${m(spot.base)})` : " at the coast"}: {s.raw ?? "–"} today.
                 {ski && ` Raised to ${m(s.headlineM)}${snowy ? " and for snow cover" : ""}: ×${s.factor}.`}
                 {" "}Face dose adds half the ground&apos;s reflectance, because a vertical face sees half the ground.
                 {" "}{ski ? "Snow from Open-Meteo at slope height." : "Waves and sea temperature from the Open-Meteo Marine API."} Estimates, not medical advice.
