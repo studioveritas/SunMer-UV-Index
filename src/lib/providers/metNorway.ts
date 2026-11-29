@@ -19,7 +19,8 @@ const meta: ProviderMeta = {
   licence: "CC BY 4.0 / NLOD",
   attribution: "Data from MET Norway",
   url: "https://api.met.no/",
-  revalidateMinutes: 60,
+  // MET Norway asks for identical requests at most every 3 hours outside the Nordics.
+  revalidateMinutes: 180,
 };
 
 export function parseMetNorway(json: unknown): { time: string; uvi: number }[] {
