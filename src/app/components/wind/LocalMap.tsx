@@ -141,9 +141,9 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
       if (!o.moved) { const r = cv.getBoundingClientRect(); setTap({ x: e.clientX - r.left, y: e.clientY - r.top }); return; }
       const a = o.hist[0], b = o.hist[o.hist.length - 1], dt = Math.max(1, b.t - a.t);
       const vx = ((b.x - a.x) / dt) * 1000, vy = ((b.y - a.y) / dt) * 1000;             // px/s
-      const lim = Math.min(cv.clientWidth, cv.clientHeight) * 0.5;
+      const lim = Math.min(cv.clientWidth, cv.clientHeight) * 0.25, real = o.hist.length >= 3 && dt >= 24; // momentum only after a real gesture
       const proj = (v: number) => Math.max(-lim, Math.min(lim, ((v / 1000) * 0.99) / (1 - 0.99))); // momentum, snappy and capped
-      const dx = e.clientX - o.x0 + proj(vx), dy = e.clientY - o.y0 + proj(vy);
+      const dx = e.clientX - o.x0 + (real ? proj(vx) : 0), dy = e.clientY - o.y0 + (real ? proj(vy) : 0);
       setDrag({ x: dx, y: dy, glide: true });
       const mpp = live.current.mpp, p = live.current.pan;
       let ne = p.e - dx * mpp, nn = p.n + dy * mpp; const d = Math.hypot(ne, nn), max = MAX_PAN_KM * 1000;
@@ -241,7 +241,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
       const r = sun.ratio[o], p = o * 4;
       if (Number.isNaN(r)) continue;
       if (!sun.lit[o]) { q[p] = dark ? 8 : 40; q[p + 1] = dark ? 18 : 62; q[p + 2] = dark ? 40 : 110; q[p + 3] = dark ? 150 : 95; }
-      else if (r > 1.05) { const a = Math.min(1, (r - 1.05) / 0.9); q[p] = 242; q[p + 1] = 104; q[p + 2] = 63; q[p + 3] = Math.round(a * (dark ? 120 : 105)); }
+      else if (r > 1.05) { const a = Math.min(1, (r - 1.05) / 0.9); q[p] = 242; q[p + 1] = 104; q[p + 2] = 63; q[p + 3] = Math.round(a * (dark ? 120 : 80)); }
     }
     const off = document.createElement("canvas"); off.width = sun.sw; off.height = sun.sh; off.getContext("2d")!.putImageData(img, 0, 0);
     b.save(); b.imageSmoothingQuality = "high"; b.drawImage(off, 0, 0, sun.sw * sun.scell, sun.sh * sun.scell); b.restore();
