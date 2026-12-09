@@ -16,6 +16,8 @@ import "./wind.css";
 import "./chrome.css";
 import { SiteHeader } from "./components/SiteHeader";
 import { SiteFooter } from "./components/SiteFooter";
+import { AppNudge } from "./components/AppNudge";
+import { APP_STORE_ID } from "@/lib/links";
 import { SNOW_SPOTS } from "@/lib/config/spots";
 
 export const metadata: Metadata = {
@@ -24,6 +26,8 @@ export const metadata: Metadata = {
   description: "Today's UV across European cities, cross-checked across national weather services.",
   manifest: "/manifest.webmanifest",
   icons: { icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }, { url: "/icon-192.png" }], apple: "/apple-touch-icon.png" },
+  // Safari on iPhone: Apple's Smart App Banner for the SunMer UV app
+  itunes: { appId: APP_STORE_ID },
   appleWebApp: { capable: true, title: "SunMer UV", statusBarStyle: "default" },
 };
 
@@ -54,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader snowSlugs={SNOW_SPOTS.map((x) => x.slug)} />
         <div id="main">{children}</div>
         <SiteFooter />
+        <AppNudge />
       </body>
     </html>
   );

@@ -22,6 +22,7 @@ import { WeekAhead } from "../../components/WeekAhead";
 import { WindPanel } from "../../components/wind/WindPanel";
 import { WxWeek } from "../../components/wind/WxWeek";
 import { Star } from "../../components/wind/Star";
+import { Headlines, detailHeadlines } from "../../components/Headlines";
 import { getWx } from "@/lib/wx";
 import { buildWeek } from "@/lib/week";
 import { VIBRANT_DESCRIPTOR } from "@/lib/vibrant";
@@ -105,6 +106,8 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           <p className="big">{headline ?? "–"}<small>uvi</small></p>
           {night ? <MoonGlyph /> : <SunGlyph uvi={headline} />}
         </div>
+
+            <Headlines label="Wind and rain at a glance" items={detailHeadlines(city, wx, city.tz)} />
 
         <div className="pair">
           <div>

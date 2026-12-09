@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { APP_STORE_URL, SUNMER_URL } from "@/lib/links";
 import { PROVIDERS } from "@/lib/providers";
 import { knmiObservedMeta } from "@/lib/providers/knmiObserved";
 import { demoMode } from "@/lib/demo";
 import { APPLE_LEGAL_URL, APPLE_LOGO } from "@/lib/providers/appleWeather";
 
-export const SUNMER_URL = "https://sunmer.co";
-export const APP_STORE_URL = "https://apple.co/48vCGDa";
 
 /** SunMer footer: the brand line, the two ways into SunMer, then the small print. */
 export function SiteFooter() {

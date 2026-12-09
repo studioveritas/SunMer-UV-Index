@@ -127,7 +127,7 @@ a.tile:hover { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
 .tile-k { font: 500 .66rem/1.2 var(--font-label); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .tile-v { font-family: var(--font-wide, var(--font-figure)); font-weight: 800; font-size: clamp(2rem, 5vw, 2.7rem); line-height: .95; letter-spacing: -.045em; }
 .tile-v small { margin-left: .3rem; font: 500 .7rem/1 var(--font-label); letter-spacing: .03em; color: var(--muted); }
-.tile-s { font-size: .86rem; line-height: 1.25; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-s { font-size: .86rem; line-height: 1.3; letter-spacing: -.005em; overflow-wrap: anywhere; }
 a.tile .tile-s::after { content: " →"; color: var(--muted); }
 :root[data-look="sunmer"] .tile.tone-uv { background: url("/contour-slab.svg") 0 0 / 360px 360px repeat, linear-gradient(155deg, var(--o3), var(--o2) 55%, var(--o1)); border-color: transparent; color: #0c0c0d; }
 :root[data-look="sunmer"] .tile.tone-uv .tile-k, :root[data-look="sunmer"] .tile.tone-uv small, :root[data-look="sunmer"] .tile.tone-uv .tile-s::after { color: rgba(12,12,13,.7); }
@@ -190,3 +190,30 @@ footer.site-foot { max-width: none; margin: clamp(3rem, 8vw, 6rem) 0 0; padding:
   .tile, .cta, .tabpanel > :is(section, .pair), .display-pop { border-color: var(--ink); }
   .note, .tile-k, .pop-label, .foot-small { color: var(--ink); }
 }
+
+/* ---------- Detail-page tiles sit in the widget grid, uncarded ---------- */
+html:is([data-look="vibrant"],[data-look="sunmer"]) .tabpanel > section.tiles { padding: 0; border: 0; background: none; margin: 0; grid-column: 1 / -1; }
+.tiles .tile-v small { white-space: nowrap; }
+
+/* ---------- App nudge (iPhone browsers that ignore the Smart App Banner) ---------- */
+.app-nudge {
+  position: fixed; z-index: 55; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .75rem;
+  padding: .6rem .6rem .6rem .7rem; border-radius: 16px; border: 1px solid var(--rule); color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 14px 40px -12px rgba(0,0,0,.5);
+  animation: nudge-in .32s cubic-bezier(.2,.9,.3,1) both;
+}
+@keyframes nudge-in { from { opacity: 0; transform: translateY(12px); } }
+.nudge-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: linear-gradient(155deg, #C93A22, #E2512F 55%, #F2683F); color: #0c0c0d; }
+.ico-sm { width: 30px; aspect-ratio: 230 / 160; background: currentColor; -webkit-mask: url("/brand/icon.svg") center / contain no-repeat; mask: url("/brand/icon.svg") center / contain no-repeat; }
+.nudge-txt { display: grid; gap: .1rem; min-width: 0; }
+.nudge-txt strong { font-size: .92rem; letter-spacing: -.01em; }
+.nudge-txt span { font-size: .74rem; color: var(--muted); }
+.nudge-get { padding: .55rem 1rem; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 600 .8rem/1 var(--font-label); letter-spacing: .04em; text-transform: uppercase; transition: transform .08s ease-out; }
+.nudge-get:active { transform: var(--press); }
+.nudge-x { width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; border-radius: 50%; }
+@media (min-width: 721px) { .app-nudge { bottom: 16px; left: auto; width: 360px; } }
+@media (prefers-reduced-motion: reduce) { .app-nudge { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .app-nudge { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }
