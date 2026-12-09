@@ -128,7 +128,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   const lines = (rs: [number, number][][], stroke: string, w: number, dash?: number[]) => { if (!rs.length) return; b.save(); if (dash) b.setLineDash(dash); b.beginPath(); for (const r of rs) r.forEach(([x, y], i) => (i ? b.lineTo(x, y) : b.moveTo(x, y))); b.strokeStyle = stroke; b.lineWidth = w; b.lineCap = "round"; b.lineJoin = "round"; b.stroke(); b.restore(); };
   const water = P ? (P.dark ? "#0b2236" : "#cfe0e6") : mixc(paper, "#4aa3df", 0.22);
   if (vec && P) { poly(vec.wood, P.dark ? "rgba(124,134,145,.10)" : "rgba(21,21,21,.05)"); poly(vec.ice, P.dark ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.55)"); }
-  if (vec) poly(vec.water, water, P ? m(0.55) : undefined, 0.7);
+  if (vec) poly(vec.water, water); // fill only: the sea is cut along tile edges, outlines would draw a grid
 
   // contours: about 14 lines over the relief in view, bold index every fifth
   const relief = Math.max(20, d.hi - Math.max(0, d.lo)), step = Math.max(5, niceStep(relief / 24));

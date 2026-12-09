@@ -133,3 +133,5 @@ table.cmp thead th { color: var(--muted); font-weight: 500; border-top: 0; }
   background: color-mix(in srgb, var(--paper) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .map-layer-cap span { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .sw-knob, .sw-track { transition: none; } }
+/* Local map in light: calm wind must still read over pale paper */
+:root:is([data-mode="light"], [data-look="vibrant"]) .local-canvas { --w0: #7d776f; --w1: #6b5f55; --w2: #c4572f; }
