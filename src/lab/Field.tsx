@@ -43,7 +43,7 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
     setSel(slug); setFocus(true);
     if (p) { setKm(DEFAULT_KM[p.kind]); setKmApplied(DEFAULT_KM[p.kind]); }
   };
-  const local = useMemo(() => place && { slug: place.slug, name: place.name, lat: place.lat, lon: place.lon, kind: place.kind, wind: place.wind, gust: place.gust, dir: place.dir }, [place]);
+  const local = useMemo(() => place && { slug: place.slug, name: place.name, lat: place.lat, lon: place.lon, kind: place.kind, wind: place.wind, gust: place.gust, dir: place.dir, tz: place.tz, hours: place.hours.map((h) => ({ t: h.t, uv: h.uv })) }, [place]);
 
   return (
     <div className="lab-field" data-zoomed={focus || undefined}>

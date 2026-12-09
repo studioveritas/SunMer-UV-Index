@@ -1,37 +1,69 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { contours, cssVar, fbm, stream } from "./canvas";
-import { frameFor, loadHeights, loadVector, toWorld, type Frame, type Vec } from "./local";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { contours, cssVar, stream } from "./canvas";
+import { frameFor, loadHeights, loadVector, toScreen, toWorld, world, type Frame, type Vec } from "./local";
 import { MapSwitch } from "./MapSwitch";
 import { MONO_SURVEY, NIGHT_RUN } from "./terrain";
+import { probe, sunDay, sunField, sunPos, type Grid, type SunField } from "./sunshade";
+import { landWind, windAt } from "./landwind";
 
-export interface LocalPlace { slug: string; name: string; lat: number; lon: number; kind: string; wind: number | null; gust: number | null; dir: number | null }
+export interface LocalPlace {
+  slug: string; name: string; lat: number; lon: number; kind: string; wind: number | null; gust: number | null; dir: number | null;
+  tz?: string; hours?: { t: number; uv: number }[];
+}
 
 const niceStep = (x: number) => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 2.25 ? 2 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p; };
 const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const mixc = (a: string, b: string, t: number) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
+const clock = (t: number, tz?: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
+const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+const MAX_PAN_KM = 15;
 
-interface Data { f: Frame; g: Float32Array; gw: number; gh: number; cell: number; vec: Vec | null; lo: number; hi: number; centre: number | null; ok: boolean }
+interface Data { f: Frame; g: Float32Array; gw: number; gh: number; cell: number; vec: Vec | null; lo: number; hi: number; centre: number | null; ok: boolean; pxy: [number, number] }
+
+/** UV on flat open ground at time t, from the place's hourly curve. */
+function uvAt(hours: { t: number; uv: number }[] | undefined, t: number) {
+  if (!hours?.length) return null;
+  const i = hours.findIndex((h) => h.t + 1800e3 > t);
+  if (i <= 0) return i === 0 ? hours[0].uv : hours[hours.length - 1].uv;
+  const a = hours[i - 1], b = hours[i], f = (t - (a.t + 1800e3)) / 3600e3;
+  return a.uv + (b.uv - a.uv) * f;
+}
 
 /**
- * Close-up of one place, 1–10 km out. Real terrain as SunMer contour lines,
- * or the Contour Press survey sheet; the place's forecast wind flows over it.
- * Scroll or pinch to change the range.
+ * Close-up of one place, 1–10 km out: real terrain as SunMer contours or the
+ * Contour Press survey sheet. Drag to pan (with momentum), scroll or pinch to
+ * change the range, tap the ground to read it. The forecast wind is shaped by
+ * the land; the Sun layer shows sun and shade and what that does to UV.
  */
 export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRange }: { place: LocalPlace; rangeKm: number; displayKm: number; survey: boolean; toggleSurvey: () => void; onRange: (km: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "partial" | "none">("loading");
-  const [info, setInfo] = useState<{ step: number; centre: number | null } | null>(null);
-  const live = useRef({ displayKm, onRange }); live.current = { displayKm, onRange };
+  const [info, setInfo] = useState<{ step: number } | null>(null);
+  const [pan, setPan] = useState({ e: 0, n: 0 });            // metres east / north of the place
+  const [drag, setDrag] = useState({ x: 0, y: 0, glide: false }); // live offset in px until new data lands
+  const [tap, setTap] = useState<{ x: number; y: number } | null>(null);
+  const [sunOn, setSunOn] = useState(false);
+  const day = useMemo(() => sunDay(Date.now(), place.lat, place.lon), [place.lat, place.lon]);
+  const [sunT, setSunT] = useState(() => {
+    const now = Date.now();
+    if (day.rise && day.set && now > day.rise + 30 * 60e3 && now < day.set - 30 * 60e3) return now;
+    return day.noon;
+  });
+  const [sunTApplied, setSunTApplied] = useState(sunT);
+  useEffect(() => { const t = setTimeout(() => setSunTApplied(sunT), 120); return () => clearTimeout(t); }, [sunT]);
+  const live = useRef({ displayKm, onRange, mpp: 1, pan }); live.current = { ...live.current, displayKm, onRange, pan };
 
-  // 1 · load terrain and map data for this place and range
+  // 1 · load terrain and map data for this place, range and pan
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     let cancelled = false;
     setState("loading");
     const W = cv.clientWidth || 800, H = cv.clientHeight || 600, f = frameFor({ lat: place.lat, lon: place.lon, rangeKm, W, H });
+    const tileMpp = f.mpp * f.scale; f.cx += pan.e / tileMpp; f.cy -= pan.n / tileMpp;
+    live.current.mpp = f.mpp;
     (async () => {
       const [h, vec] = await Promise.all([loadHeights(f), loadVector(f)]);
       if (cancelled) return;
@@ -42,22 +74,32 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
         if (e === null) { g[j * gw + i] = NaN; miss++; continue; }
         g[j * gw + i] = e; if (e < lo) lo = e; if (e > hi) hi = e;
       }
-      const [cx, cy] = toWorld(f, W / 2, H / 2), centre = h.at(cx, cy);
+      const [px, py] = world(place.lat, place.lon, f.z), pxy = toScreen(f, px, py), centre = h.at(px, py);
       const ok = miss < g.length * 0.5;
-      setData({ f, g, gw, gh, cell, vec, lo, hi, centre, ok });
+      setData({ f, g, gw, gh, cell, vec, lo, hi, centre, ok, pxy });
+      setDrag({ x: 0, y: 0, glide: false });
       setState(ok ? (h.loaded < h.total || !vec ? "partial" : "ok") : "none");
     })();
     return () => { cancelled = true; };
-  }, [place.lat, place.lon, rangeKm]);
+  }, [place.lat, place.lon, rangeKm, pan]);
 
-  // 2 · draw: map as the background, wind on top
+  const grid: Grid | null = useMemo(() => (data?.ok ? { g: data.g, gw: data.gw, gh: data.gh, cell: data.cell, mpp: data.f.mpp } : null), [data]);
+  const landwind = useMemo(() => (grid && place.dir !== null ? landWind(grid, place.dir) : null), [grid, place.dir]);
+  const sun = useMemo(() => (grid && sunOn ? sunField(grid, sunTApplied, place.lat, place.lon) : null), [grid, sunOn, sunTApplied, place.lat, place.lon]);
+
+  // 2 · draw: map (and sun) as the background, land-shaped wind on top
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const r = (((place.dir ?? 0) + 180) * Math.PI) / 180, k = place.wind ?? 0, sp = 0.35 + k / 45;
+    const k = place.wind ?? 0, sp = 0.35 + k / 45;
+    const base = (((place.dir ?? 0) + 180) * Math.PI) / 180, bx = Math.sin(base), by = -Math.cos(base);
     return stream(cv, {
       count: Math.round((window.innerWidth < 600 ? 520 : 1000) * (survey ? 0.6 : 0.85)),
-      alpha: survey ? 0.55 : 0.6,
-      field: (x, y) => { const a = r + (fbm(x * 3, y * 3, 7) - 0.5) * 0.7; return { vx: Math.sin(a) * sp * 1.5, vy: -Math.cos(a) * sp * 1.5, k }; },
+      alpha: survey ? 0.6 : 0.65,
+      field: (x, y, W, H) => {
+        if (!landwind) return { vx: bx * sp * 1.5, vy: by * sp * 1.5, k };
+        const w = windAt(landwind, x, y, W ?? 800, H ?? 600);
+        return { vx: w.vx * sp * 1.5 * w.f, vy: w.vy * sp * 1.5 * w.f, k: k * w.f };
+      },
       background: (b, W, H) => {
         b.clearRect(0, 0, W, H);
         const root = document.documentElement.dataset;
@@ -65,20 +107,48 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
         const paper = pal?.paper ?? (cssVar(cv, "--paper") || "#0c0c0d");
         b.fillStyle = paper; b.fillRect(0, 0, W, H);
         if (!data) return;
-        setInfo(drawLocal(b, W, H, data, pal, cv, place, rangeKm));
+        setInfo(drawLocal(b, W, H, data, pal, cv, place, rangeKm, sun));
       },
     });
-  }, [data, survey, place, rangeKm]);
+  }, [data, survey, place, rangeKm, landwind, sun]);
 
-  // 3 · scroll and pinch change the range (instant scale, data follows)
+  // 3 · gestures: drag to pan (momentum), scroll / pinch for range, tap to read the ground
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const wheel = (e: WheelEvent) => { e.preventDefault(); const { displayKm: d, onRange: set } = live.current; set(d * Math.pow(1.0018, e.deltaY)); };
-    const pts = new Map<number, [number, number]>(); let start: { d: number; km: number } | null = null;
+    const pts = new Map<number, [number, number]>(); let pinch: { d: number; km: number } | null = null;
+    let one: { x0: number; y0: number; hist: { x: number; y: number; t: number }[]; moved: boolean } | null = null;
     const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-    const down = (e: PointerEvent) => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) start = { d: dist(), km: live.current.displayKm }; };
-    const move = (e: PointerEvent) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && start) live.current.onRange((start.km * start.d) / Math.max(10, dist())); };
-    const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) start = null; };
+    const down = (e: PointerEvent) => {
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { cv.setPointerCapture(e.pointerId); one = { x0: e.clientX, y0: e.clientY, hist: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], moved: false }; }
+      if (pts.size === 2) { pinch = { d: dist(), km: live.current.displayKm }; one = null; setDrag({ x: 0, y: 0, glide: false }); }
+    };
+    const move = (e: PointerEvent) => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2 && pinch) { live.current.onRange((pinch.km * pinch.d) / Math.max(10, dist())); return; }
+      if (one) {
+        const dx = e.clientX - one.x0, dy = e.clientY - one.y0;
+        if (!one.moved && Math.hypot(dx, dy) < 6) return; // hysteresis before a drag commits
+        one.moved = true; one.hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); if (one.hist.length > 6) one.hist.shift();
+        setDrag({ x: dx, y: dy, glide: false }); setTap(null);
+      }
+    };
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (!one) return;
+      const o = one; one = null;
+      if (!o.moved) { const r = cv.getBoundingClientRect(); setTap({ x: e.clientX - r.left, y: e.clientY - r.top }); return; }
+      const a = o.hist[0], b = o.hist[o.hist.length - 1], dt = Math.max(1, b.t - a.t);
+      const vx = ((b.x - a.x) / dt) * 1000, vy = ((b.y - a.y) / dt) * 1000;             // px/s
+      const proj = (v: number) => ((v / 1000) * 0.995) / (1 - 0.995);                    // momentum projection
+      const dx = e.clientX - o.x0 + proj(vx), dy = e.clientY - o.y0 + proj(vy);
+      setDrag({ x: dx, y: dy, glide: true });
+      const mpp = live.current.mpp, p = live.current.pan;
+      let ne = p.e - dx * mpp, nn = p.n + dy * mpp; const d = Math.hypot(ne, nn), max = MAX_PAN_KM * 1000;
+      if (d > max) { ne *= max / d; nn *= max / d; }
+      setPan({ e: ne, n: nn });
+    };
     cv.addEventListener("wheel", wheel, { passive: false });
     cv.addEventListener("pointerdown", down); cv.addEventListener("pointermove", move);
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -86,17 +156,60 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
   }, []);
 
   const zoom = rangeKm / displayKm;
+  const panned = Math.hypot(pan.e, pan.n) > 30;
+  const sunNow = sunPos(new Date(sunT), place.lat, place.lon);
+  const uvFlat = uvAt(place.hours, sunT);
+  const here = grid && data ? probe(grid, sun, data.pxy[0], data.pxy[1]) : null;
+  const read = tap && grid ? probe(grid, sun, tap.x, tap.y) : null;
+  const windTxt = landwind && place.wind !== null ? `Wind ${Math.round(place.wind)} km/h · ${Math.round(place.wind * landwind.minF)}–${Math.round(place.wind * landwind.maxF)} with the terrain` : null;
   const caption = state === "loading" ? "Loading terrain…" : state === "none" ? "Local terrain couldn't load. Check the connection." :
-    info ? <>Contours {info.step} m · index {info.step * 5} m{info.centre !== null && <><br />{place.name} {Math.round(info.centre).toLocaleString("en-GB")} m</>}<br /><span>AWS Terrain Tiles{data?.vec ? " · OpenFreeMap" : ""}</span></> : null;
+    info ? <>Contours {info.step} m · index {info.step * 5} m{data?.centre != null && <><br />{place.name} {Math.round(data.centre).toLocaleString("en-GB")} m</>}{windTxt && <><br />{windTxt}</>}<br /><span>AWS Terrain Tiles{data?.vec ? " · OpenFreeMap" : ""} · wind and sun modelled</span></> : null;
+
   return (
     <>
-      <canvas ref={ref} className="wind-canvas local-canvas" style={{ transform: zoom !== 1 ? `scale(${zoom})` : undefined }} aria-label={`${place.name}, ${displayKm.toFixed(1)} km around, ${survey ? "survey map" : "terrain contours"} with today's wind`} role="img" />
+      <canvas ref={ref} className="wind-canvas local-canvas" style={{ transform: zoom !== 1 || drag.x || drag.y ? `translate(${drag.x}px, ${drag.y}px) scale(${zoom})` : undefined, transition: drag.glide ? "transform .45s cubic-bezier(.2,.9,.25,1)" : "none" }}
+        aria-label={`${place.name}, ${displayKm.toFixed(1)} km around, ${survey ? "survey map" : "terrain contours"} with today's wind shaped by the land${sunOn ? `, sun and shade at ${clock(sunT, place.tz)}` : ""}. Drag to move, scroll to change range, tap to read the ground.`} role="img" />
       <MapSwitch on={survey} toggle={toggleSurvey} caption={caption} />
+
+      {read && tap && (
+        <div className="probe" style={{ left: tap.x, top: tap.y }} role="status">
+          <b>{Math.round(read.h).toLocaleString("en-GB")} m</b>
+          <span>{read.faces === "flat" ? "Flat" : `Faces ${read.faces} · ${Math.round(read.slope)}°`}</span>
+          {read.lit !== null && <span className={read.lit ? "sun-y" : "sun-n"}>{read.lit ? "In sun" : "In shade"}{uvFlat !== null && read.ratio !== null ? ` · UV ${(uvFlat * read.ratio).toFixed(1)}` : ""}{read.ratio !== null ? ` (×${read.ratio.toFixed(1)})` : ""}</span>}
+          {read.lit === null && <span className="hint">Turn on Sun to see light here</span>}
+          <button type="button" aria-label="Close" onClick={() => setTap(null)}>×</button>
+        </div>
+      )}
+
+      <div className="local-tools">
+        {panned && <button type="button" className="lt-btn" onClick={() => { setPan({ e: 0, n: 0 }); setTap(null); }}>⌖ Recentre on {place.name}</button>}
+        <div className={`sunbox${sunOn ? " on" : ""}`}>
+          <button type="button" role="switch" aria-checked={sunOn} className="map-switch" onClick={() => setSunOn(!sunOn)}>
+            <span className="sw-track" aria-hidden><span className="sw-knob" /></span><span>Sun &amp; shade</span>
+          </button>
+          {sunOn && day.rise && day.set && (
+            <>
+              <label className="sun-row">
+                <span className="sun-t">{clock(sunT, place.tz)}</span>
+                <input type="range" min={day.rise} max={day.set} step={5 * 60e3} value={sunT} onChange={(e) => setSunT(+e.target.value)} aria-label="Time of day for sun and shade" aria-valuetext={clock(sunT, place.tz)} />
+              </label>
+              <p className="sun-read">
+                Sun {Math.round((sunNow.alt * 180) / Math.PI)}° high, from the {COMPASS[Math.round(((sunNow.az * 180) / Math.PI) / 22.5) % 16]}
+                {uvFlat !== null && <> · UV {uvFlat.toFixed(1)} on open flat ground</>}
+                {here && here.lit !== null && <><br />{place.name}: {here.lit ? "in sun" : "in shade"}{uvFlat !== null && here.ratio !== null ? `, UV ≈ ${(uvFlat * here.ratio).toFixed(1)}` : ""}</>}
+                {place.kind === "ski" && <><br /><span>Snow reflects up to 80% more UV on top of this.</span></>}
+              </p>
+              <p className="sun-key"><i className="k-hot" /> More UV than flat <i className="k-shade" /> Shade (about half)</p>
+            </>
+          )}
+          {sunOn && (!day.rise || !day.set) && <p className="sun-read">The sun doesn&apos;t rise or set today here.</p>}
+        </div>
+      </div>
     </>
   );
 }
 
-function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P: typeof MONO_SURVEY | null, cv: HTMLCanvasElement, place: LocalPlace, rangeKm: number) {
+function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P: typeof MONO_SURVEY | null, cv: HTMLCanvasElement, place: LocalPlace, rangeKm: number, sun: SunField | null) {
   const { g, gw, gh, cell, f, vec } = d;
   const ink = P?.ink ?? (cssVar(cv, "--ink") || "#f5f3f0"), paper = P?.paper ?? (cssVar(cv, "--paper") || "#0c0c0d");
   const m = (t: number) => mixc(paper, ink, t);
@@ -118,6 +231,19 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
     }
     const off = document.createElement("canvas"); off.width = gw; off.height = gh; off.getContext("2d")!.putImageData(img, 0, 0);
     b.save(); b.imageSmoothingQuality = "high"; b.drawImage(off, 0, 0, gw * cell, gh * cell); b.restore();
+  }
+  // sun and shade: shade cooled, slopes that take more UV than flat ground warmed
+  if (sun) {
+    const dark = P ? P.dark : document.documentElement.dataset.mode !== "light";
+    const img = new ImageData(sun.sw, sun.sh), q = img.data;
+    for (let o = 0; o < sun.sw * sun.sh; o++) {
+      const r = sun.ratio[o], p = o * 4;
+      if (Number.isNaN(r)) continue;
+      if (!sun.lit[o]) { q[p] = dark ? 8 : 40; q[p + 1] = dark ? 18 : 62; q[p + 2] = dark ? 40 : 110; q[p + 3] = dark ? 150 : 95; }
+      else if (r > 1.05) { const a = Math.min(1, (r - 1.05) / 0.9); q[p] = 242; q[p + 1] = 104; q[p + 2] = 63; q[p + 3] = Math.round(a * (dark ? 120 : 105)); }
+    }
+    const off = document.createElement("canvas"); off.width = sun.sw; off.height = sun.sh; off.getContext("2d")!.putImageData(img, 0, 0);
+    b.save(); b.imageSmoothingQuality = "high"; b.drawImage(off, 0, 0, sun.sw * sun.scell, sun.sh * sun.scell); b.restore();
   }
   const poly = (rs: [number, number][][], fill?: string, stroke?: string, w = 1) => {
     if (!rs.length) return; b.beginPath();
@@ -159,7 +285,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   const pxPerKm = 1000 / f.mpp, ringKm = niceStep(rangeKm / 2.2);
   b.save(); b.setLineDash([2, 5]); b.strokeStyle = P ? m(0.55) : mixc(paper, ink, 0.4); b.lineWidth = 0.9;
   b.font = "500 10px 'IBM Plex Mono', monospace"; b.fillStyle = P ? m(0.75) : mixc(paper, ink, 0.6); b.textAlign = "center"; b.textBaseline = "bottom";
-  for (let k = ringKm; k <= rangeKm * 1.45; k += ringKm) { const R = k * pxPerKm; b.beginPath(); b.arc(W / 2, H / 2, R, 0, 7); b.stroke(); b.fillText(`${k} km`, W / 2, H / 2 - R - 3); }
+  for (let k = ringKm; k <= rangeKm * 1.45 + Math.hypot(d.pxy[0] - W / 2, d.pxy[1] - H / 2) / pxPerKm; k += ringKm) { const R = k * pxPerKm; b.beginPath(); b.arc(d.pxy[0], d.pxy[1], R, 0, 7); b.stroke(); b.fillText(`${k} km`, d.pxy[0], d.pxy[1] - R - 3); }
   b.restore();
 
   // peaks and places
@@ -182,7 +308,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   }
 
   // the place
-  const cx = W / 2, cy = H / 2;
+  const [cx, cy] = d.pxy;
   b.fillStyle = paper; b.beginPath(); b.arc(cx, cy, 9, 0, 7); b.fill();
   b.fillStyle = accent; b.beginPath(); b.arc(cx, cy, 6, 0, 7); b.fill();
   b.strokeStyle = accent; b.lineWidth = 1.5; b.beginPath(); b.arc(cx, cy, 15, 0, 7); b.stroke();
