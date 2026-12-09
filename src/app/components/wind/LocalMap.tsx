@@ -141,7 +141,8 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
       if (!o.moved) { const r = cv.getBoundingClientRect(); setTap({ x: e.clientX - r.left, y: e.clientY - r.top }); return; }
       const a = o.hist[0], b = o.hist[o.hist.length - 1], dt = Math.max(1, b.t - a.t);
       const vx = ((b.x - a.x) / dt) * 1000, vy = ((b.y - a.y) / dt) * 1000;             // px/s
-      const proj = (v: number) => ((v / 1000) * 0.995) / (1 - 0.995);                    // momentum projection
+      const lim = Math.min(cv.clientWidth, cv.clientHeight) * 0.5;
+      const proj = (v: number) => Math.max(-lim, Math.min(lim, ((v / 1000) * 0.99) / (1 - 0.99))); // momentum, snappy and capped
       const dx = e.clientX - o.x0 + proj(vx), dy = e.clientY - o.y0 + proj(vy);
       setDrag({ x: dx, y: dy, glide: true });
       const mpp = live.current.mpp, p = live.current.pan;
@@ -248,7 +249,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   const poly = (rs: [number, number][][], fill?: string, stroke?: string, w = 1) => {
     if (!rs.length) return; b.beginPath();
     for (const r of rs) r.forEach(([x, y], i) => (i ? b.lineTo(x, y) : b.moveTo(x, y)));
-    if (fill) { b.fillStyle = fill; b.fill("evenodd"); }
+    if (fill) { b.fillStyle = fill; b.fill("nonzero"); } // one fill for all tiles: overlapping tile edges paint once
     if (stroke) { b.strokeStyle = stroke; b.lineWidth = w; b.stroke(); }
   };
   const lines = (rs: [number, number][][], stroke: string, w: number, dash?: number[]) => { if (!rs.length) return; b.save(); if (dash) b.setLineDash(dash); b.beginPath(); for (const r of rs) r.forEach(([x, y], i) => (i ? b.lineTo(x, y) : b.moveTo(x, y))); b.strokeStyle = stroke; b.lineWidth = w; b.lineCap = "round"; b.lineJoin = "round"; b.stroke(); b.restore(); };
