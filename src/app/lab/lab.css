@@ -198,3 +198,7 @@ html[data-look="vibrant"] .tile-b.xl .tile-link { background: linear-gradient(15
 .tile-b.xl .tile-bottom { max-width: 34rem; }
 .tile-b.xl .tile-strip { margin-top: .6rem; padding: .4rem .5rem 0; border-radius: var(--radius-s); background: rgba(255,255,255,.14); }
 .board-more { display: flex; justify-content: center; margin-top: 1.2rem; }
+/* Field: the survey switch sits under the filter row, clear of the side panel */
+.lab-field .map-layer { top: 4.4rem; left: var(--gutter); right: auto; justify-items: start; }
+.lab-field .map-layer-cap { text-align: left; }
+@media (max-width: 900px) { .lab-field .map-layer { top: auto; bottom: 186px; left: auto; right: var(--gutter); justify-items: end; } .lab-field .map-layer-cap { text-align: right; } .field-legend { display: none; } }

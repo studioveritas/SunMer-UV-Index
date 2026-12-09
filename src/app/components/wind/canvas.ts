@@ -42,7 +42,7 @@ export const bandOf = (k: number) => [10, 20, 30, 45, 60].filter((e) => k >= e).
  * A particle stream: short trails advected through field(), redrawn each frame
  * over a fixed background. Pauses off-screen; a still frame under reduced motion.
  */
-export function stream(cv: HTMLCanvasElement, opts: { field: (x: number, y: number, W: number, H: number) => { vx: number; vy: number; k: number }; count: number; background: (ctx: CanvasRenderingContext2D, W: number, H: number) => void; overlay?: (ctx: CanvasRenderingContext2D, W: number, H: number) => void }) {
+export function stream(cv: HTMLCanvasElement, opts: { field: (x: number, y: number, W: number, H: number) => { vx: number; vy: number; k: number }; count: number; background: (ctx: CanvasRenderingContext2D, W: number, H: number) => void; overlay?: (ctx: CanvasRenderingContext2D, W: number, H: number) => void; alpha?: number }) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bg = document.createElement("canvas"), trail = document.createElement("canvas");
   let L = fit(cv), cols = bandColours(cv), parts: { x: number; y: number; a: number }[] = [], raf = 0, visible = true, alive = true;
@@ -74,7 +74,7 @@ export function stream(cv: HTMLCanvasElement, opts: { field: (x: number, y: numb
         p.x = nx; p.y = ny; p.a++;
         if (p.a > 90 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { p.x = Math.random() * W; p.y = Math.random() * H; p.a = 0; }
       }
-      ctx.clearRect(0, 0, W, H); ctx.drawImage(bg, 0, 0, W, H); ctx.drawImage(trail, 0, 0, W, H); opts.overlay?.(ctx, W, H);
+      ctx.clearRect(0, 0, W, H); ctx.drawImage(bg, 0, 0, W, H); ctx.globalAlpha = opts.alpha ?? 1; ctx.drawImage(trail, 0, 0, W, H); ctx.globalAlpha = 1; opts.overlay?.(ctx, W, H);
     }
     raf = requestAnimationFrame(frame);
   };

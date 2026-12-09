@@ -1,8 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { contours, cssVar, fbm, stream, bandColours, bandOf } from "./canvas";
+import { MONO_SURVEY, NIGHT_RUN, drawSurvey, europeSampler, loadEurope, terrariumSampler, type Geo, type Sampler } from "./terrain";
+
+const PREF = "sunmer:maplayer";
+/** One choice for every map on the site, remembered on this device. */
+function useSurvey(): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const read = () => { try { setOn(localStorage.getItem(PREF) === "survey"); } catch {} };
+    read(); window.addEventListener(PREF, read);
+    return () => window.removeEventListener(PREF, read);
+  }, []);
+  const toggle = () => { try { localStorage.setItem(PREF, on ? "wind" : "survey"); } catch {} setOn(!on); window.dispatchEvent(new Event(PREF)); };
+  return [on, toggle];
+}
 
 export interface MapPoint { slug: string; href: string; name: string; lat: number; lon: number; dir: number | null; wind: number | null; gust: number | null }
 
@@ -16,6 +30,11 @@ export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { 
   const sel = useRef(selected);
   sel.current = selected;
   const router = useRouter();
+  const [survey, toggleSurvey] = useSurvey();
+  const [geoData, setGeo] = useState<Geo | null>(null);
+  const [fine, setFine] = useState<Sampler | null>(null);
+  const [step, setStep] = useState<number | null>(null);
+  useEffect(() => { if (survey && !geoData) loadEurope().then(setGeo).catch(() => setStep(-1)); }, [survey, geoData]);
   useEffect(() => {
     const cv = ref.current;
     const pts = points.filter((p) => p.dir !== null && p.wind !== null);
@@ -36,11 +55,24 @@ export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { 
       const u = su / sw, v = sv / sw, m = Math.hypot(u, v) || 1, sp = 0.22 + m / 60;
       return { vx: (u / m) * sp * 1.6, vy: (v / m) * sp * 1.6, k: m };
     };
+    const land = survey && geoData;
+    if (land) {
+      const { s, ox, oy } = geo(cv.clientWidth || 800, cv.clientHeight || 500), W = cv.clientWidth || 800, H = cv.clientHeight || 500;
+      const ext = { la1: la1 + oy / s, la0: la1 + oy / s - H / s, lo0: lo0 - ox / (k * s), lo1: lo0 - ox / (k * s) + W / (k * s) };
+      terrariumSampler(ext, W).then((f) => { if (f) setFine(() => f); });
+    }
     return stream(cv, {
-      count: window.innerWidth < 600 ? 650 : 1300,
+      count: Math.round((window.innerWidth < 600 ? 650 : 1300) * (land ? 0.55 : 1)),
+      alpha: land ? 0.6 : 1,
       field,
       background: (b, W, H) => {
         b.clearRect(0, 0, W, H);
+        if (land) {
+          const { s, ox, oy } = geo(W, H), root = document.documentElement.dataset;
+          const pal = root.look === "sunmer" && root.mode !== "light" ? NIGHT_RUN : MONO_SURVEY;
+          setStep(drawSurvey(b, W, H, { la0, la1, lo0, lo1, k, s, ox, oy }, geoData, fine ?? europeSampler(geoData), pal));
+          return;
+        }
         const major = cssVar(cv, "--contour-major") || "rgba(242,104,63,.34)", minor = cssVar(cv, "--contour-minor") || "rgba(242,104,63,.12)";
         const lv: number[] = [];
         for (let v = 0.28; v < 0.78; v += 0.06 / Math.max(0.3, terrain)) lv.push(v);
@@ -69,7 +101,7 @@ export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { 
         }
       },
     });
-  }, [points, terrain]);
+  }, [points, terrain, survey, geoData, fine]);
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const cv = ref.current; if (!cv) return;
     const r = cv.getBoundingClientRect(), W = r.width, H = r.height, pts = points.filter((p) => p.dir !== null);
@@ -80,5 +112,20 @@ export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { 
     for (const p of pts) { const d = Math.hypot(ox + (p.lon - lo0) * k * s - (e.clientX - r.left), oy + (la1 - p.lat) * s - (e.clientY - r.top)); if (d < bd) { bd = d; best = p; } }
     if (best) { if (onSelect) onSelect(best.slug); else router.push(best.href); }
   };
-  return <canvas ref={ref} className="wind-canvas" onClick={onClick} aria-label={label} role="img" />;
+  return (
+    <>
+      <canvas ref={ref} className="wind-canvas" data-survey={survey || undefined} onClick={onClick} aria-label={survey ? `${label} Survey map of the land underneath.` : label} role="img" />
+      <div className="map-layer">
+        <button type="button" role="switch" aria-checked={survey} className="map-switch" onClick={toggleSurvey}>
+          <span className="sw-track" aria-hidden><span className="sw-knob" /></span>
+          <span>Survey map</span>
+        </button>
+        {survey && (
+          <p className="map-layer-cap">
+            {step === -1 ? "Terrain unavailable" : step ? <>Contours {step.toLocaleString("en-GB")} m · index {(step * 5).toLocaleString("en-GB")} m<br /><span>{fine ? "AWS Terrain Tiles" : "shadedrelief.com"} · Natural Earth</span></> : "Loading terrain…"}
+          </p>
+        )}
+      </div>
+    </>
+  );
 }
