@@ -4,11 +4,11 @@ import { displayDate } from "@/lib/palette";
 import { PaletteDots, Sky } from "./ui";
 import { getCity } from "@/lib/config/cities";
 import { sunInfo } from "@/lib/service";
-import { ModeNav } from "./components/ModeNav";
 import { SEASON_COPY, seasonFor } from "@/lib/season";
 import { wxSummaries } from "@/lib/wxList";
 import { WindLine } from "./components/wind/WindLine";
 import { WindMap } from "./components/wind/WindMap";
+import { Headlines, headlinesFor } from "./components/Headlines";
 
 export const revalidate = 900;
 
@@ -31,12 +31,12 @@ export default async function Home() {
           </div>
           <p className="label">{displayDate(new Date(), "Europe/Amsterdam")}</p>
         </div>
-
-        <ModeNav active="cities" />
         <p className="season-note">
           <span className="label">{season.name}</span>{" "}
           <Link href={`/${season.lead}`}>{season[season.lead]}</Link>
         </p>
+
+        <Headlines label="Headlines across the cities" items={headlinesFor(cities.map(({ city, consensus }) => ({ slug: city.slug, name: city.name, href: `/city/${city.slug}`, uv: consensus.todayMax, gust: wx[city.slug]?.h?.gust ?? null, wind: wx[city.slug]?.h?.wind ?? null })), "Cities")} />
 
         <div className="map-wrap">
           <WindMap

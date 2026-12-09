@@ -5,11 +5,11 @@ import { getCity } from "@/lib/config/cities";
 import { sunInfo } from "@/lib/service";
 import { displayDate } from "@/lib/palette";
 import { Sky } from "../ui";
-import { ModeNav } from "../components/ModeNav";
 import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
 import { wxSummaries } from "@/lib/wxList";
 import { WindMap } from "../components/wind/WindMap";
+import { Headlines, headlinesFor } from "../components/Headlines";
 
 export const revalidate = 900;
 export const metadata: Metadata = { title: "Snow: UV in the Alps", description: "UV on the slopes at the top ski resorts in France, Austria, Italy and Switzerland, corrected for altitude and snow." };
@@ -30,8 +30,9 @@ export default async function SnowPage() {
           </div>
           <p className="label">{displayDate(new Date(), "Europe/Paris")}</p>
         </div>
-        <ModeNav active="snow" />
         <SeasonNote mode="snow" />
+        <Headlines label="Headlines across the resorts" items={headlinesFor(spots.map(({ spot, uv }) => ({ slug: spot.slug, name: spot.name, href: `/spot/${spot.slug}`, uv: uv.consensus.todayMax, gust: wx[spot.slug]?.topGust ?? wx[spot.slug]?.h?.gust ?? null, wind: wx[spot.slug]?.h?.wind ?? null })), "Resorts")} />
+
         <div className="map-wrap">
           <WindMap
             label="Animated wind over the ski resorts"

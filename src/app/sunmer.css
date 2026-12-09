@@ -108,17 +108,6 @@
   :root[data-look="sunmer"] body .reading { min-height: 11rem; }
 }
 
-/* ---------- Look and mode dock (both looks) ---------- */
-.dock { position: fixed; z-index: 40; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 6px; padding: 5px;
-  border-radius: 99px; background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--rule);
-  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); }
-.dock .seg { display: inline-flex; border-radius: 99px; }
-.dock button { border: 0; background: none; color: var(--ink); padding: 9px 12px; min-height: 36px; border-radius: 99px; font: 500 12px/1 "IBM Plex Mono", ui-monospace, monospace; cursor: pointer; }
-.dock button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-:root[data-look="sunmer"] .dock { border-radius: 4px; }
-:root[data-look="sunmer"] .dock .seg, :root[data-look="sunmer"] .dock button { border-radius: 3px; }
-:root[data-look="sunmer"] .dock button[aria-pressed="true"] { background: var(--o2); color: #0c0c0d; }
-.dock .sep { width: 1px; background: var(--rule); margin: 4px 2px; }
 body { padding-bottom: 64px; }
 
 /* Apple Weather mark (attribution) */

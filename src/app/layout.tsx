@@ -13,18 +13,17 @@ import "./globals.css";
 import "./vibrant.css";
 import "./sunmer.css";
 import "./wind.css";
-import { PROVIDERS } from "@/lib/providers";
-import { knmiObservedMeta } from "@/lib/providers/knmiObserved";
-import { demoMode } from "@/lib/demo";
-import { LookDock } from "./components/LookDock";
-import { APPLE_LEGAL_URL, APPLE_LOGO } from "@/lib/providers/appleWeather";
+import "./chrome.css";
+import { SiteHeader } from "./components/SiteHeader";
+import { SiteFooter } from "./components/SiteFooter";
+import { SNOW_SPOTS } from "@/lib/config/spots";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "SunMer UV",
   description: "Today's UV across European cities, cross-checked across national weather services.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }, { url: "/icon-192.png" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "SunMer UV", statusBarStyle: "default" },
 };
 
@@ -51,20 +50,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <span className="field" />
           <span className="field-low" />
         </div>
-        {children}
-        <LookDock />
-        <footer>
-          <a className="apple-mark" href={APPLE_LEGAL_URL} target="_blank" rel="noopener noreferrer" aria-label="Apple Weather: data sources and legal attribution">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="on-light" src={APPLE_LOGO.light} alt="Apple Weather" height={14} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="on-dark" src={APPLE_LOGO.dark} alt="Apple Weather" height={14} />
-            <span>Data sources</span>
-          </a>
-          <p>{[...PROVIDERS.map((p) => p.meta.attribution), knmiObservedMeta.attribution, "Ground measurements: RIVM/opendata"].join(". ")}.</p>
-          {demoMode && <p>Demo data. Synthetic values for design review, not real UV.</p>}
-          <p>UV levels follow the WHO Global Solar UV Index. Forecasts and estimates, not medical advice.</p>
-        </footer>
+        <a className="skip" href="#main">Skip to content</a>
+        <SiteHeader snowSlugs={SNOW_SPOTS.map((x) => x.slug)} />
+        <div id="main">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

@@ -6,7 +6,6 @@ import { getWx, wxNow, wxDay, verdictFor, bestWindow, compassName, summitGust, t
 import { displayDate } from "@/lib/palette";
 import { dtf } from "@/lib/fmt";
 import { Sky } from "../ui";
-import { ModeNav } from "../components/ModeNav";
 import { TrackerView, type TrackItem } from "../components/wind/TrackerView";
 import type { City } from "@/lib/types";
 import type { Spot } from "@/lib/config/spots";
@@ -56,7 +55,6 @@ export default async function TrackerPage() {
           </div>
           <p className="label">{displayDate(new Date(), "Europe/Amsterdam")}</p>
         </div>
-        <ModeNav active="tracker" />
         <p className="season-note">Tap Track on any city, beach or resort and it lands here, with the best three hours of the day. Kept on this device.</p>
         <TrackerView items={items} />
       </main>

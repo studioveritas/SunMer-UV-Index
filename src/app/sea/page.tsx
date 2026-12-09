@@ -5,11 +5,11 @@ import { getCity } from "@/lib/config/cities";
 import { sunInfo } from "@/lib/service";
 import { displayDate } from "@/lib/palette";
 import { Sky } from "../ui";
-import { ModeNav } from "../components/ModeNav";
 import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
 import { wxSummaries } from "@/lib/wxList";
 import { WindMap } from "../components/wind/WindMap";
+import { Headlines, headlinesFor } from "../components/Headlines";
 
 export const revalidate = 900;
 export const metadata: Metadata = { title: "Sea: UV at surf and beach spots", description: "UV at the top surf and beach spots in the UK and France, with sea temperature, waves and reflection." };
@@ -30,8 +30,9 @@ export default async function SeaPage() {
           </div>
           <p className="label">{displayDate(new Date(), "Europe/London")}</p>
         </div>
-        <ModeNav active="sea" />
         <SeasonNote mode="sea" />
+        <Headlines label="Headlines across the spots" items={headlinesFor(spots.map(({ spot, uv }) => ({ slug: spot.slug, name: spot.name, href: `/spot/${spot.slug}`, uv: uv.consensus.todayMax, gust: wx[spot.slug]?.h?.gust ?? null, wind: wx[spot.slug]?.h?.wind ?? null })), "Spots")} />
+
         <div className="map-wrap">
           <WindMap
             label="Animated wind at the surf and beach spots"
