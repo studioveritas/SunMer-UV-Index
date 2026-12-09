@@ -15,7 +15,13 @@ export interface Frame { z: number; mpp: number; scale: number; cx: number; cy: 
 export function frameFor(v: LocalView, maxZ = 15): Frame {
   const mpp = (v.rangeKm * 1000) / (Math.min(v.W, v.H) / 2);
   const cos = Math.cos(v.lat * D2R);
-  const z = Math.max(8, Math.min(maxZ, Math.ceil(Math.log2((C * cos) / (256 * mpp)))));
+  // finest zoom whose tiles roughly match the screen, stepping down until the view needs ≤ 30 tiles
+  let z = Math.max(8, Math.min(maxZ, Math.round(Math.log2((C * cos) / (256 * mpp)))));
+  for (;;) {
+    const tileMpp = (C * cos) / (256 * 2 ** z), spanX = (v.W * mpp) / tileMpp / 256, spanY = (v.H * mpp) / tileMpp / 256;
+    if ((Math.ceil(spanX) + 1) * (Math.ceil(spanY) + 1) <= 30 || z <= 8) break;
+    z--;
+  }
   const tileMpp = (C * cos) / (256 * 2 ** z);
   const [cx, cy] = world(v.lat, v.lon, z);
   return { z, mpp, scale: tileMpp / mpp, cx, cy, W: v.W, H: v.H };
@@ -46,7 +52,7 @@ export async function loadHeights(f: Frame): Promise<{ at: Heights; loaded: numb
   const { tx0, tx1, ty0, ty1 } = tileRange(f, f.z), n = 2 ** f.z;
   const want: [number, number][] = [];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) want.push([tx, ty]);
-  if (want.length > 48) return { at: () => null, loaded: 0, total: want.length };
+  if (want.length > 40) return { at: () => null, loaded: 0, total: want.length };
   const tiles = new Map<string, Uint8ClampedArray>();
   await Promise.all(want.map(async ([tx, ty]) => {
     const key = `${f.z}/${((tx % n) + n) % n}/${ty}`;
