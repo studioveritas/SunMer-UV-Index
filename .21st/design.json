@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "project": {
+    "name": "uv-europe",
+    "productType": null,
+    "stack": [
+      "nextjs",
+      "react"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/app/globals.css"
+    ],
+    "components": [],
+    "assets": [
+      "public/brand",
+      "assets"
+    ],
+    "instructions": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ]
+  },
+  "design": {
+    "colorMode": "light-and-dark",
+    "colors": {
+      "--muted": {
+        "value": "#8d90b3",
+        "source": "src/app/globals.css"
+      }
+    },
+    "typography": {
+      "--font-figure": {
+        "value": "\"Jost\", \"Futura\", \"Avenir Next\", \"Century Gothic\", system-ui, sans-serif",
+        "source": "src/app/globals.css"
+      },
+      "--font-label": {
+        "value": "\"Roboto Mono\", \"SF Mono\", ui-monospace, Menlo, monospace",
+        "source": "src/app/globals.css"
+      }
+    },
+    "spacing": {
+      "--gutter": {
+        "value": "clamp(1.25rem, 4vw, 3.5rem)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "radius": {},
+    "shadows": {},
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "SunMer look leads: dark default with light mode; Vibrant stays switchable",
+      "Brand colours #F2683F, #E2512F, #C93A22, #F7A27E on #0c0c0d / #ffffff; logo one colour (white on dark, black on light)",
+      "Zalando Sans Expanded 800 for figures and headlines, IBM Plex Mono for labels",
+      "Contour lines as the brand texture and as data shapes",
+      "Real data only (Met Office, MET Norway, Open-Meteo, KNMI, CAMS, Apple Weather) with attributions in the footer",
+      "Keyboard access, reduced motion and reduced transparency respected"
+    ],
+    "avoid": [
+      "Colour-only variants",
+      "Decorative charts without a reading",
+      "Hiding the UV number behind a verdict"
+    ]
+  },
+  "decisions": [],
+  "evidence": [
+    {
+      "fact": "design.colorMode:light-and-dark",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "CLAUDE.md"
+    },
+    {
+      "fact": "project.stack:nextjs",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-12-09T08:38:51.408Z",
+  "explorations": [
+    {
+      "date": "2026-12-09",
+      "skill": "21st-ui-explore",
+      "directions": {
+        "A Field": "/lab/field \u2014 map first, sheet with snap points",
+        "B Day Line": "/lab/day \u2014 time first, UV contour hill + scrubber",
+        "C Board": "/lab/board \u2014 activity first, bento with contour portraits"
+      },
+      "status": "awaiting choice",
+      "references": [
+        "21st Magnetic Drawer (animbits)",
+        "21st Drawer (Wensity Labs)",
+        "21st Timeline Scrubber (Sajad Entesari)",
+        "21st Playback Scrubber (SLtowl)",
+        "21st Bento Grid (Aceternity)",
+        "21st Bento Mini UI (sajad)"
+      ]
+    }
+  ]
+}

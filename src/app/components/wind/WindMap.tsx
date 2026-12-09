@@ -11,8 +11,10 @@ export interface MapPoint { slug: string; href: string; name: string; lat: numbe
  * between them is interpolated from their forecasts (inverse-distance weighting
  * of the wind vectors). Dots are coloured by gusts. Tap a dot to open it.
  */
-export function WindMap({ points, terrain = 0.5, label }: { points: MapPoint[]; terrain?: number; label: string }) {
+export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { points: MapPoint[]; terrain?: number; label: string; onSelect?: (slug: string) => void; selected?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const sel = useRef(selected);
+  sel.current = selected;
   const router = useRouter();
   useEffect(() => {
     const cv = ref.current;
@@ -50,6 +52,11 @@ export function WindMap({ points, terrain = 0.5, label }: { points: MapPoint[]; 
           const [x, y] = proj(p.lat, p.lon, W, H);
           ctx.fillStyle = paper; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill();
           ctx.fillStyle = cols[bandOf(p.gust ?? p.wind ?? 0)]; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
+          if (p.slug === sel.current) {
+            ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke();
+            ctx.font = "600 12px 'IBM Plex Mono', monospace"; ctx.textBaseline = "middle"; ctx.lineWidth = 4;
+            ctx.strokeStyle = paper; ctx.strokeText(p.name, x + 15, y); ctx.fillStyle = ink; ctx.fillText(p.name, x + 15, y);
+          }
         }
         if (W > 520) {
           ctx.font = "500 11px 'IBM Plex Mono', monospace"; ctx.textBaseline = "middle"; ctx.lineWidth = 3;
@@ -71,7 +78,7 @@ export function WindMap({ points, terrain = 0.5, label }: { points: MapPoint[]; 
     const k = Math.cos((((la0 + la1) / 2) * Math.PI) / 180), s = Math.min(W / ((lo1 - lo0) * k), H / (la1 - la0)), ox = (W - (lo1 - lo0) * k * s) / 2, oy = (H - (la1 - la0) * s) / 2;
     let best: MapPoint | null = null, bd = 26;
     for (const p of pts) { const d = Math.hypot(ox + (p.lon - lo0) * k * s - (e.clientX - r.left), oy + (la1 - p.lat) * s - (e.clientY - r.top)); if (d < bd) { bd = d; best = p; } }
-    if (best) router.push(best.href);
+    if (best) { if (onSelect) onSelect(best.slug); else router.push(best.href); }
   };
   return <canvas ref={ref} className="wind-canvas" onClick={onClick} aria-label={label} role="img" />;
 }
