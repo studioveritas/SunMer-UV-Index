@@ -56,7 +56,7 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
     const r = (((place.dir ?? 0) + 180) * Math.PI) / 180, k = place.wind ?? 0, sp = 0.35 + k / 45;
     return stream(cv, {
       count: Math.round((window.innerWidth < 600 ? 520 : 1000) * (survey ? 0.6 : 0.85)),
-      alpha: survey ? 0.55 : 0.85,
+      alpha: survey ? 0.55 : 0.6,
       field: (x, y) => { const a = r + (fbm(x * 3, y * 3, 7) - 0.5) * 0.7; return { vx: Math.sin(a) * sp * 1.5, vy: -Math.cos(a) * sp * 1.5, k }; },
       background: (b, W, H) => {
         b.clearRect(0, 0, W, H);
@@ -105,14 +105,15 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
     const v = (g[o] * (1 - ax) + g[o + 1] * ax) * (1 - ay) + (g[o + gw] * (1 - ax) + g[o + gw + 1] * ax) * ay; return Number.isNaN(v) ? -1e9 : v; };
 
   // hillshade (survey only): Contour Press light from the north-west
-  if (P) {
+  {
     const img = new ImageData(gw, gh), px = img.data, pa = hex(paper), ik = hex(ink), cellM = cell * f.mpp, ex = 1.5;
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
       const o = j * gw + i, q = o * 4, e = g[o];
       if (Number.isNaN(e)) { px[q + 3] = 0; continue; }
       const dx = (g[j * gw + Math.min(gw - 1, i + 1)] - g[j * gw + Math.max(0, i - 1)]) / (2 * cellM), dy = (g[Math.min(gh - 1, j + 1) * gw + i] - g[Math.max(0, j - 1) * gw + i]) / (2 * cellM);
       const nx = -dx * ex, ny = -dy * ex, sh = Math.max(0, (nx * -0.5 + ny * -0.5 + Math.SQRT1_2) / Math.hypot(nx, ny, 1));
-      const t = P.dark ? 0.12 + Math.max(-0.1, Math.min(1, (sh - 0.55) / 0.45)) * 0.6 : Math.min(1, Math.max(0, (Math.SQRT1_2 - sh) / Math.SQRT1_2 * 1.25)) * 0.6;
+      const dark = P ? P.dark : true, amt = P ? 1 : 0.45;
+      const t = (dark ? 0.12 + Math.max(-0.1, Math.min(1, (sh - 0.55) / 0.45)) * 0.6 : Math.min(1, Math.max(0, (Math.SQRT1_2 - sh) / Math.SQRT1_2 * 1.25)) * 0.6) * amt;
       px[q] = pa[0] + (ik[0] - pa[0]) * t; px[q + 1] = pa[1] + (ik[1] - pa[1]) * t; px[q + 2] = pa[2] + (ik[2] - pa[2]) * t; px[q + 3] = 255;
     }
     const off = document.createElement("canvas"); off.width = gw; off.height = gh; off.getContext("2d")!.putImageData(img, 0, 0);
@@ -135,8 +136,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   const isIdx = (i: number) => Math.round(lv[i] / step) % 5 === 0;
   if (P) contours(b, W, H, field, lv, (i) => (isIdx(i) ? m(P.dark ? 0.9 : 0.75) : m(P.dark ? 0.5 : 0.36)), (i) => (isIdx(i) ? 1.1 : 0.55));
   else {
-    const major = cssVar(cv, "--contour-major") || "rgba(242,104,63,.5)", minor = cssVar(cv, "--contour-minor") || "rgba(242,104,63,.2)";
-    contours(b, W, H, field, lv, (i) => (isIdx(i) ? major : minor), (i) => (isIdx(i) ? 1.4 : 0.8));
+    contours(b, W, H, field, lv, (i) => (isIdx(i) ? "rgba(242,104,63,.9)" : "rgba(242,104,63,.42)"), (i) => (isIdx(i) ? 1.5 : 0.8));
   }
 
   if (vec) {
@@ -168,14 +168,14 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   if (vec) {
     const placed: [number, number][] = [];
     const free = (x: number, y: number, w: number) => { if (x < 6 || y < 14 || x + w > W - 6 || y > H - 30) return false; if (placed.some(([a, c]) => Math.abs(a - x) < w && Math.abs(c - y) < 14)) return false; placed.push([x, y]); return true; };
-    for (const p of [...vec.peaks].sort((a, c) => (c.ele ?? 0) - (a.ele ?? 0)).slice(0, 18)) {
+    for (const p of vec.peaks.filter((q) => q.x > 0 && q.x < W && q.y > 0 && q.y < H).sort((a, c) => (c.ele ?? 0) - (a.ele ?? 0)).slice(0, 18)) {
       const t = p.ele ? `${p.name} ${Math.round(p.ele).toLocaleString("en-GB")}` : p.name;
       if (!free(p.x, p.y, t.length * 6.3)) continue;
       b.fillStyle = P ? m(0.85) : ink; b.beginPath(); b.moveTo(p.x, p.y - 5); b.lineTo(p.x + 4.5, p.y + 3); b.lineTo(p.x - 4.5, p.y + 3); b.closePath(); b.fill();
       halo(t, p.x + 7, p.y, P ? m(0.85) : mixc(paper, ink, 0.8));
     }
     b.font = "600 11.5px 'IBM Plex Mono', monospace";
-    for (const p of [...vec.places].sort((a, c) => a.rank - c.rank).slice(0, 14)) {
+    for (const p of vec.places.filter((q) => q.x > 0 && q.x < W && q.y > 0 && q.y < H).sort((a, c) => a.rank - c.rank).slice(0, 14)) {
       if (p.name === place.name || !free(p.x, p.y, p.name.length * 7)) continue;
       halo(p.name, p.x - (p.name.length * 3.4), p.y, P ? m(0.9) : ink);
     }
