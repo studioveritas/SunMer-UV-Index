@@ -19,7 +19,7 @@ export function frameFor(v: LocalView, maxZ = 15): Frame {
   let z = Math.max(8, Math.min(maxZ, Math.round(Math.log2((C * cos) / (256 * mpp)))));
   for (;;) {
     const tileMpp = (C * cos) / (256 * 2 ** z), spanX = (v.W * mpp) / tileMpp / 256, spanY = (v.H * mpp) / tileMpp / 256;
-    if ((Math.ceil(spanX) + 1) * (Math.ceil(spanY) + 1) <= 30 || z <= 8) break;
+    if ((Math.ceil(spanX) + 1) * (Math.ceil(spanY) + 1) <= 56 || z <= 8) break;
     z--;
   }
   const tileMpp = (C * cos) / (256 * 2 ** z);
@@ -52,7 +52,7 @@ export async function loadHeights(f: Frame): Promise<{ at: Heights; loaded: numb
   const { tx0, tx1, ty0, ty1 } = tileRange(f, f.z), n = 2 ** f.z;
   const want: [number, number][] = [];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) want.push([tx, ty]);
-  if (want.length > 40) return { at: () => null, loaded: 0, total: want.length };
+  if (want.length > 64) return { at: () => null, loaded: 0, total: want.length };
   const tiles = new Map<string, Uint8ClampedArray>();
   await Promise.all(want.map(async ([tx, ty]) => {
     const key = `${f.z}/${((tx % n) + n) % n}/${ty}`;

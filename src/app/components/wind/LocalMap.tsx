@@ -112,8 +112,8 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
       if (Number.isNaN(e)) { px[q + 3] = 0; continue; }
       const dx = (g[j * gw + Math.min(gw - 1, i + 1)] - g[j * gw + Math.max(0, i - 1)]) / (2 * cellM), dy = (g[Math.min(gh - 1, j + 1) * gw + i] - g[Math.max(0, j - 1) * gw + i]) / (2 * cellM);
       const nx = -dx * ex, ny = -dy * ex, sh = Math.max(0, (nx * -0.5 + ny * -0.5 + Math.SQRT1_2) / Math.hypot(nx, ny, 1));
-      const dark = P ? P.dark : true, amt = P ? 1 : 0.45;
-      const t = (dark ? 0.12 + Math.max(-0.1, Math.min(1, (sh - 0.55) / 0.45)) * 0.6 : Math.min(1, Math.max(0, (Math.SQRT1_2 - sh) / Math.SQRT1_2 * 1.25)) * 0.6) * amt;
+      const dark = P ? P.dark : document.documentElement.dataset.mode !== "light" && document.documentElement.dataset.look === "sunmer", amt = P ? 1 : 0.3;
+      const t = (dark ? 0.08 + Math.max(-0.08, Math.min(1, (sh - 0.55) / 0.45)) * 0.36 : Math.min(1, Math.max(0, (Math.SQRT1_2 - sh) / Math.SQRT1_2 * 1.25)) * 0.5) * amt;
       px[q] = pa[0] + (ik[0] - pa[0]) * t; px[q + 1] = pa[1] + (ik[1] - pa[1]) * t; px[q + 2] = pa[2] + (ik[2] - pa[2]) * t; px[q + 3] = 255;
     }
     const off = document.createElement("canvas"); off.width = gw; off.height = gh; off.getContext("2d")!.putImageData(img, 0, 0);
@@ -131,10 +131,10 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   if (vec) poly(vec.water, water, P ? m(0.55) : undefined, 0.7);
 
   // contours: about 14 lines over the relief in view, bold index every fifth
-  const relief = Math.max(20, d.hi - Math.max(0, d.lo)), step = Math.max(5, niceStep(relief / 14));
-  const lv: number[] = []; for (let l = Math.ceil(Math.max(0.5, d.lo) / step) * step; l < d.hi && lv.length < 80; l += step) lv.push(l);
+  const relief = Math.max(20, d.hi - Math.max(0, d.lo)), step = Math.max(5, niceStep(relief / 24));
+  const lv: number[] = []; for (let l = Math.ceil(Math.max(0.5, d.lo) / step) * step; l < d.hi && lv.length < 120; l += step) lv.push(l);
   const isIdx = (i: number) => Math.round(lv[i] / step) % 5 === 0;
-  if (P) contours(b, W, H, field, lv, (i) => (isIdx(i) ? m(P.dark ? 0.9 : 0.75) : m(P.dark ? 0.5 : 0.36)), (i) => (isIdx(i) ? 1.1 : 0.55));
+  if (P) contours(b, W, H, field, lv, (i) => (isIdx(i) ? m(P.dark ? 0.95 : 0.8) : m(P.dark ? 0.62 : 0.42)), (i) => (isIdx(i) ? 1.2 : 0.6));
   else {
     contours(b, W, H, field, lv, (i) => (isIdx(i) ? "rgba(242,104,63,.9)" : "rgba(242,104,63,.42)"), (i) => (isIdx(i) ? 1.5 : 0.8));
   }
