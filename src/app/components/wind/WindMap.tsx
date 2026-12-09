@@ -1,22 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MapSwitch, useSurvey } from "./MapSwitch";
 import { useRouter } from "next/navigation";
 import { contours, cssVar, fbm, stream, bandColours, bandOf } from "./canvas";
 import { MONO_SURVEY, NIGHT_RUN, drawSurvey, europeSampler, loadEurope, terrariumSampler, type Geo, type Sampler } from "./terrain";
-
-const PREF = "sunmer:maplayer";
-/** One choice for every map on the site, remembered on this device. */
-function useSurvey(): [boolean, () => void] {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const read = () => { try { setOn(localStorage.getItem(PREF) === "survey"); } catch {} };
-    read(); window.addEventListener(PREF, read);
-    return () => window.removeEventListener(PREF, read);
-  }, []);
-  const toggle = () => { try { localStorage.setItem(PREF, on ? "wind" : "survey"); } catch {} setOn(!on); window.dispatchEvent(new Event(PREF)); };
-  return [on, toggle];
-}
 
 export interface MapPoint { slug: string; href: string; name: string; lat: number; lon: number; dir: number | null; wind: number | null; gust: number | null }
 
@@ -115,17 +103,7 @@ export function WindMap({ points, terrain = 0.5, label, onSelect, selected }: { 
   return (
     <>
       <canvas ref={ref} className="wind-canvas" data-survey={survey || undefined} onClick={onClick} aria-label={survey ? `${label} Survey map of the land underneath.` : label} role="img" />
-      <div className="map-layer">
-        <button type="button" role="switch" aria-checked={survey} className="map-switch" onClick={toggleSurvey}>
-          <span className="sw-track" aria-hidden><span className="sw-knob" /></span>
-          <span>Survey map</span>
-        </button>
-        {survey && (
-          <p className="map-layer-cap">
-            {step === -1 ? "Terrain unavailable" : step ? <>Contours {step.toLocaleString("en-GB")} m · index {(step * 5).toLocaleString("en-GB")} m<br /><span>{fine ? "AWS Terrain Tiles" : "shadedrelief.com"} · Natural Earth</span></> : "Loading terrain…"}
-          </p>
-        )}
-      </div>
+      <MapSwitch on={survey} toggle={toggleSurvey} caption={survey ? (step === -1 ? "Terrain unavailable" : step ? <>Contours {step.toLocaleString("en-GB")} m · index {(step * 5).toLocaleString("en-GB")} m<br /><span>{fine ? "AWS Terrain Tiles" : "shadedrelief.com"} · Natural Earth</span></> : "Loading terrain…") : undefined} />
     </>
   );
 }

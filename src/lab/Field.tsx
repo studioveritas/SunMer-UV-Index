@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WindMap } from "@/app/components/wind/WindMap";
+import { LocalMap } from "@/app/components/wind/LocalMap";
+import { useSurvey } from "@/app/components/wind/MapSwitch";
 import { DayStrip, Pill, Arrow } from "./parts";
 import { KIND_LABEL, SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type LabPlace } from "./client";
 
 type Filter = "all" | "city" | "sea" | "ski";
+/** Opening range by kind of place: a city block, a beach, a ski area. */
+const DEFAULT_KM: Record<LabPlace["kind"], number> = { city: 3, beach: 2, surf: 2, ski: 8 };
+const clampKm = (k: number) => Math.round(Math.min(10, Math.max(1, k)) * 10) / 10;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" }, { id: "city", label: "Cities" }, { id: "sea", label: "Sea" }, { id: "ski", label: "Snow" },
 ];
@@ -27,18 +32,47 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
   useEffect(() => { if (!shown.some((p) => p.slug === sel) && strongest) setSel(strongest.slug); }, [shown, sel, strongest]);
 
   const points = useMemo(() => shown.map((p) => ({ slug: p.slug, href: p.href, name: p.name, lat: p.lat, lon: p.lon, dir: p.dir, wind: p.wind, gust: p.gust })), [shown]);
-  const choose = (slug: string) => { setSel(slug); sheet.snapTo(sheet.state === "peek" ? "half" : sheet.state); };
+  const [focus, setFocus] = useState(false);
+  const [km, setKm] = useState(3);
+  const [kmApplied, setKmApplied] = useState(3);
+  const [survey, toggleSurvey] = useSurvey();
+  useEffect(() => { const t = setTimeout(() => setKmApplied(km), 280); return () => clearTimeout(t); }, [km]);
+  const setRange = (k: number) => setKm(clampKm(k));
+  const choose = (slug: string) => {
+    const p = places.find((x) => x.slug === slug);
+    setSel(slug); setFocus(true);
+    if (p) { setKm(DEFAULT_KM[p.kind]); setKmApplied(DEFAULT_KM[p.kind]); }
+  };
+  const local = useMemo(() => place && { slug: place.slug, name: place.name, lat: place.lat, lon: place.lon, kind: place.kind, wind: place.wind, gust: place.gust, dir: place.dir }, [place]);
 
   return (
-    <div className="lab-field">
-      <div className="field-map">
+    <div className="lab-field" data-zoomed={focus || undefined}>
+      <div className="field-map europe" aria-hidden={focus || undefined}>
         <WindMap points={points} terrain={0.8} label="Live wind over every city, beach and resort. Tap a dot to open its day." onSelect={choose} selected={place?.slug} />
       </div>
 
+      {focus && local && (
+        <div className="field-map local">
+          <LocalMap key={local.slug} place={local} rangeKm={kmApplied} displayKm={km} survey={survey} toggleSurvey={toggleSurvey} onRange={setRange} />
+        </div>
+      )}
+
       <div className="field-top">
+        {focus ? (
+          <>
+            <button type="button" className="zoom-back" onClick={() => setFocus(false)}><span aria-hidden>←</span> Europe</button>
+            <div className="range" role="group" aria-label="Range">
+              <button type="button" aria-label="Closer" onClick={() => setRange(km <= 2 ? km - 0.5 : km - 1)} disabled={km <= 1}>−</button>
+              <input type="range" min={1} max={10} step={0.5} value={km} onChange={(e) => setRange(+e.target.value)} aria-label="Range in kilometres" aria-valuetext={`${km} kilometres`} />
+              <output className="range-v">{km < 10 ? km.toFixed(1).replace(/\.0$/, "") : "10"} km</output>
+              <button type="button" aria-label="Wider" onClick={() => setRange(km < 2 ? km + 0.5 : km + 1)} disabled={km >= 10}>+</button>
+            </div>
+          </>
+        ) : (
         <div className="seg-chips" role="group" aria-label="Show">
           {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
         </div>
+        )}
         <label className="field-pick">
           <span className="sr">Jump to a place</span>
           <select value={place?.slug} onChange={(e) => choose(e.target.value)}>
@@ -47,6 +81,7 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
         </label>
       </div>
 
+      {!focus && <p className="zoom-hint">Tap a dot to fly in</p>}
       <div className="field-legend" aria-hidden><span className="lg0" />calm<span className="lg3" />breezy<span className="lg5" />gale · dots by gust</div>
 
       {place && (

@@ -202,3 +202,32 @@ html[data-look="vibrant"] .tile-b.xl .tile-link { background: linear-gradient(15
 .lab-field .map-layer { top: 4.4rem; left: var(--gutter); right: auto; justify-items: start; }
 .lab-field .map-layer-cap { text-align: left; }
 @media (max-width: 900px) { .lab-field .map-layer { top: auto; bottom: 186px; left: auto; right: var(--gutter); justify-items: end; } .lab-field .map-layer-cap { text-align: right; } .field-legend { display: none; } }
+
+/* ---------- Field: fly-in and range ---------- */
+.field-map.europe { transition: opacity .35s ease, transform .5s cubic-bezier(.2,.9,.25,1); transform-origin: 58% 52%; }
+.lab-field[data-zoomed] .field-map.europe { opacity: 0; transform: scale(1.8); pointer-events: none; }
+.lab-field[data-zoomed] .field-map.europe .map-layer { display: none; }
+.field-map.local { animation: local-in .5s cubic-bezier(.2,.9,.25,1) both; overflow: hidden; }
+@keyframes local-in { from { opacity: 0; transform: scale(.9); } }
+.local-canvas { transition: transform .12s ease-out; touch-action: none; cursor: zoom-in; }
+.field-map.local .wind-canvas { width: 100%; height: 100%; display: block; }
+.zoom-back { border: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: var(--ink);
+  font: 600 .76rem/1 var(--font-label); letter-spacing: .03em; padding: .7rem .85rem; border-radius: var(--radius); cursor: pointer; transition: transform .08s ease-out; }
+.zoom-back:active, .range button:active { transform: var(--press); }
+.range { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .4rem; border-radius: var(--radius); border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.range button { width: 34px; height: 34px; border: 0; border-radius: calc(var(--radius) - 2px); background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font: 600 1.05rem/1 var(--font-label); cursor: pointer; }
+.range button:disabled { opacity: .35; cursor: default; }
+.range input[type=range] { width: clamp(110px, 22vw, 220px); accent-color: var(--accent); }
+.range-v { min-width: 4.2ch; font: 700 .85rem/1 var(--font-label); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.zoom-hint { position: absolute; z-index: 2; left: 50%; bottom: 1rem; transform: translateX(-50%); margin: 0; font: 500 .7rem/1 var(--font-label); letter-spacing: .04em; color: var(--ink); padding: .5rem .7rem; border-radius: 99px; background: color-mix(in srgb, var(--paper) 78%, transparent); pointer-events: none; }
+.lab-field[data-zoomed] .field-legend { display: none; }
+.lab-field[data-zoomed] .map-layer { top: 4.4rem; left: var(--gutter); right: auto; justify-items: start; }
+.lab-field[data-zoomed] .map-layer-cap { text-align: left; }
+@media (max-width: 900px) {
+  .zoom-hint { bottom: 186px; }
+  .lab-field[data-zoomed] .map-layer { top: auto; bottom: 186px; left: auto; right: var(--gutter); justify-items: end; }
+  .lab-field[data-zoomed] .map-layer-cap { text-align: right; }
+  .range input[type=range] { width: 90px; }
+}
+@media (prefers-reduced-motion: reduce) { .field-map.europe, .field-map.local, .local-canvas { transition: none; animation: none; } }
