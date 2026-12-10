@@ -14,6 +14,7 @@ import "./vibrant.css";
 import "./sunmer.css";
 import "./wind.css";
 import "./chrome.css";
+import "./day.css";
 import { SiteHeader } from "./components/SiteHeader";
 import { SiteFooter } from "./components/SiteFooter";
 import { AppNudge } from "./components/AppNudge";

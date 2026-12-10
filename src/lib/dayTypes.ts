@@ -1,6 +1,6 @@
 export type Level = "good" | "ok" | "warn" | "bad";
-export interface LabHour { t: number; hour: number; uv: number; wind: number | null; gust: number | null; dir: number | null; rain: number | null; pop: number | null; temp: number | null }
-export interface LabPlace {
+export interface DayHour { t: number; hour: number; uv: number; wind: number | null; gust: number | null; dir: number | null; rain: number | null; pop: number | null; temp: number | null }
+export interface DayPlace {
   slug: string; name: string; kind: "city" | "surf" | "beach" | "ski"; country: string; region: string | null;
   lat: number; lon: number; tz: string; href: string;
   uvMax: number | null; uvNow: number | null; category: string | null;
@@ -8,15 +8,15 @@ export interface LabPlace {
   verdict: { label: string; level: Level } | null;
   best: { from: number; to: number; label: string; level: Level } | null;
   rainToday: number; sunrise: number | null; sunset: number | null; blurb: string | null;
-  hours: LabHour[];
+  hours: DayHour[];
   face: number; sea: number | null; waves: number | null; snowCm: number | null; fresh: number | null; altitude: number | null;
 }
 
-export const KIND_LABEL: Record<LabPlace["kind"], string> = { city: "City", surf: "Surf", beach: "Beach", ski: "Ski" };
-export const ACTIVITY: Record<LabPlace["kind"], string> = { city: "Run", surf: "Surf", beach: "Beach", ski: "Ski" };
+export const KIND_LABEL: Record<DayPlace["kind"], string> = { city: "City", surf: "Surf", beach: "Beach", ski: "Ski" };
+export const ACTIVITY: Record<DayPlace["kind"], string> = { city: "Run", surf: "Surf", beach: "Beach", ski: "Ski" };
 
 /** UV dose rate → minutes to one MED from time t, linear between hours (skin MED in J/m²). */
-export function burnFrom(hours: LabHour[], t: number, med: number, spf = 1): number | null {
+export function burnFrom(hours: DayHour[], t: number, med: number, spf = 1): number | null {
   if (!hours.length) return null;
   const uvAt = (x: number) => {
     const i = hours.findIndex((h) => h.t > x);
@@ -39,7 +39,7 @@ export function compass(d: number | null) {
   return ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 }
 /** Protection window: first and last hour with UV ≥ 3. */
-export function coverWindow(hours: LabHour[]) {
+export function coverWindow(hours: DayHour[]) {
   const hi = hours.filter((h) => h.uv >= 3);
   return hi.length ? { from: hi[0].t, to: hi[hi.length - 1].t + 3600e3 } : null;
 }

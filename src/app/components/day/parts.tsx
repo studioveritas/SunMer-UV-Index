@@ -1,4 +1,4 @@
-import type { LabHour, Level } from "./types";
+import type { DayHour, Level } from "@/lib/dayTypes";
 
 const UV_FILL = (uv: number) => (uv < 1 ? "var(--lab-uv0)" : uv < 3 ? "var(--lab-uv1)" : uv < 6 ? "var(--lab-uv2)" : uv < 8 ? "var(--lab-uv3)" : "var(--lab-uv4)");
 
@@ -7,7 +7,7 @@ const UV_FILL = (uv: number) => (uv < 1 ? "var(--lab-uv0)" : uv < 3 ? "var(--lab
  * (pointing where the wind blows), rain as drops under the axis.
  * `at` marks a chosen time; `band` shades a window (best hours).
  */
-export function DayStrip({ hours, tz, at, band, height = 120, labels = true }: { hours: LabHour[]; tz: string; at?: number | null; band?: { from: number; to: number } | null; height?: number; labels?: boolean }) {
+export function DayStrip({ hours, tz, at, band, height = 120, labels = true }: { hours: DayHour[]; tz: string; at?: number | null; band?: { from: number; to: number } | null; height?: number; labels?: boolean }) {
   if (!hours.length) return null;
   const W = 600, H = height, top = 22, base = H - 26, n = hours.length, bw = W / n;
   const maxUv = Math.max(4, ...hours.map((h) => h.uv));

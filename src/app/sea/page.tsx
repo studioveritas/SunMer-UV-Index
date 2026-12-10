@@ -8,7 +8,8 @@ import { Sky } from "../ui";
 import { SeasonNote } from "../components/SeasonNote";
 import { SpotList } from "../components/SpotList";
 import { wxSummaries } from "@/lib/wxList";
-import { WindMap } from "../components/wind/WindMap";
+import { Field } from "../components/day/Field";
+import { getDayPlaces } from "@/lib/dayData";
 import { Headlines, headlinesFor } from "../components/Headlines";
 
 export const revalidate = 900;
@@ -33,14 +34,7 @@ export default async function SeaPage() {
         <SeasonNote mode="sea" />
         <Headlines label="Headlines across the spots" items={headlinesFor(spots.map(({ spot, uv }) => ({ slug: spot.slug, name: spot.name, href: `/spot/${spot.slug}`, uv: uv.consensus.todayMax, gust: wx[spot.slug]?.h?.gust ?? null, wind: wx[spot.slug]?.h?.wind ?? null })), "Spots")} />
 
-        <div className="map-wrap">
-          <WindMap
-            label="Animated wind at the surf and beach spots"
-            terrain={0.4}
-            points={spots.map(({ spot }) => ({ slug: spot.slug, href: `/spot/${spot.slug}`, name: spot.name, lat: spot.lat, lon: spot.lon, dir: wx[spot.slug]?.h?.dir ?? null, wind: wx[spot.slug]?.h?.wind ?? null, gust: wx[spot.slug]?.topGust ?? wx[spot.slug]?.h?.gust ?? null }))}
-          />
-          <p className="map-tag"><span className="label">Wind now</span> dots by gust strength · tap one</p>
-        </div>
+        <Field places={await getDayPlaces("sea")} now={Date.now()} embedded backLabel="All spots" label="Live wind at the surf and beach spots. Tap a dot to fly in." />
         <SpotList wx={wx} groups={[
           { title: "United Kingdom", spots: spots.filter((s) => s.spot.country === "GB") },
           { title: "France", spots: spots.filter((s) => s.spot.country === "FR") },

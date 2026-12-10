@@ -1,75 +1,57 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Arrow, Pill } from "./parts";
-import { KIND_LABEL, SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type LabHour, type LabPlace } from "./client";
+import { SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type DayHour, type DayPlace } from "./client";
+import { GroundMap } from "./GroundMap";
 
-const GROUPS = [{ id: "city", label: "Cities" }, { id: "sea", label: "Sea" }, { id: "ski", label: "Snow" }] as const;
-const groupOf = (p: LabPlace) => (p.kind === "city" ? "city" : p.kind === "ski" ? "ski" : "sea");
-
-function uvAt(hours: LabHour[], t: number) {
+export function uvAt(hours: DayHour[], t: number) {
   const i = hours.findIndex((h) => h.t + 1800e3 > t);
   if (i <= 0) return i === 0 ? hours[0].uv : hours[hours.length - 1]?.uv ?? 0;
   const a = hours[i - 1], b = hours[i], f = (t - (a.t + 1800e3)) / 3600e3;
   return Math.round((a.uv + (b.uv - a.uv) * f) * 10) / 10;
 }
-const hourAt = (hours: LabHour[], t: number) => hours.find((h) => t >= h.t && t < h.t + 3600e3) ?? hours[hours.length - 1];
+export const hourAt = (hours: DayHour[], t: number) => hours.find((h) => t >= h.t && t < h.t + 3600e3) ?? hours[hours.length - 1];
 
 /**
- * Direction B, "Day Line". One place, one day, one control. The day's UV is
- * drawn as nested contour lines, a hill of light; drag the scrubber (or use
- * the arrow keys) and every reading below answers for that moment.
+ * Plan your day: the day's UV as nested contour lines (a hill of light) with one
+ * time control. The readings, the plan and the ground map below all follow it:
+ * one timeline for UV, burn time, wind, rain, sun and shade.
  */
-export function DayLine({ places, now, initial }: { places: LabPlace[]; now: number; initial: string }) {
-  const [slug, setSlug] = useState(initial);
-  const place = places.find((p) => p.slug === slug) ?? places[0];
-  const [group, setGroup] = useState<string>(groupOf(place));
-  const hours = place.hours;
+export function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
+  // UV that reaches the face: water, sand and snow reflect it back up
+  const hours = useMemo(() => place.hours.map((h) => ({ ...h, uv: Math.round(h.uv * place.face * 10) / 10 })), [place]);
   const t0 = hours[0]?.t ?? now, t1 = (hours[hours.length - 1]?.t ?? now) + 3600e3;
-  const [t, setT] = useState(() => Math.min(t1 - 60e3, Math.max(t0, now)));
-  const [skin, setSkin] = useState(1);
   const clampT = (x: number) => Math.min(t1 - 60e3, Math.max(t0, x));
-  const pick = (s: string) => { const p = places.find((x) => x.slug === s)!; setSlug(s); const a = p.hours[0]?.t ?? now, b = (p.hours[p.hours.length - 1]?.t ?? now) + 3600e3; setT(Math.min(b - 60e3, Math.max(a, now))); };
+  const [t, setRaw] = useState(() => clampT(now));
+  const setT = (x: number) => setRaw(clampT(x));
+  const [skin, setSkin] = useState(1);
+  useEffect(() => { setRaw(clampT(Date.now())); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- start at the visitor's now, not the cached page's
+  if (!hours.length) return null;
 
   const uv = uvAt(hours, t), h = hourAt(hours, t);
   const burn = burnFrom(hours, t, SKIN[skin].med);
   const cover = coverWindow(hours);
   const inBest = place.best && t >= place.best.from && t < place.best.to;
-  const list = places.filter((p) => groupOf(p) === group).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <div className="dayline">
-      <div className="dl-picker">
-        <div className="seg-chips" role="group" aria-label="Kind of place">
-          {GROUPS.map((g) => (
-            <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); const first = places.filter((p) => groupOf(p) === g.id).sort((a, b) => (b.uvMax ?? 0) - (a.uvMax ?? 0))[0]; if (first) pick(first.slug); }}>{g.label}</button>
-          ))}
-        </div>
-        <label className="field-pick">
-          <span className="sr">Place</span>
-          <select value={place.slug} onChange={(e) => pick(e.target.value)}>
-            {list.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-          </select>
-        </label>
-      </div>
-
+    <section className="placeday" aria-label="Plan your day">
       <header className="dl-head">
-        <p className="lab-k">{KIND_LABEL[place.kind]} · {place.region ? `${place.region}, ` : ""}{place.country}</p>
-        <h1 className="dl-title">{place.name}<span>, at <time>{fmtTime(t, place.tz)}</time></span></h1>
+        <p className="lab-k">Plan your day · one timeline for UV, wind, rain, sun and shade</p>
+        <h2 className="dl-title">{place.name}<span>, at <time>{fmtTime(t, place.tz)}</time></span></h2>
       </header>
 
-      <Hill hours={hours} t={t} setT={(x) => setT(clampT(x))} place={place} />
+      <Hill hours={hours} t={t} setT={setT} place={{ ...place, hours }} />
 
-      <section className="dl-now" aria-live="polite">
+      <div className="dl-now" aria-live="polite">
         <div className="dl-big">
-          <span className="lab-k">UV at {fmtTime(t, place.tz)}</span>
+          <span className="lab-k">UV at {fmtTime(t, place.tz)}{place.kind !== "city" && place.face !== 1 ? " · on your face" : ""}</span>
           <strong>{uv}</strong>
           <span className="lab-s">{WHO(uv)}{uv >= 3 ? " · cover up" : ""}</span>
         </div>
         <div className="dl-grid">
           <div className="lab-tile">
-            <span className="lab-k">Burn from now</span>
+            <span className="lab-k">Burn from {fmtTime(t, place.tz)}</span>
             <strong>{burn === null ? "None" : burn >= 120 ? `${Math.round(burn / 60)} h` : `${burn}′`}</strong>
             <div className="skins" role="group" aria-label="Skin type">
               {SKIN.map((s, i) => <button key={s.roman} type="button" aria-pressed={skin === i} onClick={() => setSkin(i)} style={{ ["--tone" as string]: s.tone }} title={s.describe}><span className="sr">Skin type </span>{s.roman}</button>)}
@@ -91,9 +73,9 @@ export function DayLine({ places, now, initial }: { places: LabPlace[]; now: num
             <span className="lab-s">{inBest ? "Inside the best window" : place.best ? `Best ${fmtTime(place.best.from, place.tz)}–${fmtTime(place.best.to, place.tz)}` : ""}</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      <section className="lab-card dl-plan">
+      <div className="lab-card dl-plan">
         <p className="lab-k">The plan</p>
         <p className="lab-line">
           {place.best ? <>Go <b>{fmtTime(place.best.from, place.tz)}–{fmtTime(place.best.to, place.tz)}</b>: {place.best.label.toLowerCase()}. </> : null}
@@ -102,17 +84,18 @@ export function DayLine({ places, now, initial }: { places: LabPlace[]; now: num
         </p>
         <div className="plan-acts">
           {place.best && <button type="button" className="lab-btn" onClick={() => setT(place.best!.from + 1800e3)}>Jump to best window</button>}
-          <button type="button" className="lab-btn ghost" onClick={() => setT(clampT(now))}>Back to now</button>
-          <Link className="lab-open" href={place.href}>Full page →</Link>
+          <button type="button" className="lab-btn ghost" onClick={() => setT(Date.now())}>Back to now</button>
         </div>
         {place.verdict && <p className="lab-s">Right now: <Pill level={place.verdict.level}>{place.verdict.label}</Pill></p>}
-      </section>
-    </div>
+      </div>
+
+      <GroundMap place={place} time={t} />
+    </section>
   );
 }
 
 /** Nested contour lines of the day's UV, a scrubber laid on top. */
-function Hill({ hours, t, setT, place }: { hours: LabHour[]; t: number; setT: (t: number) => void; place: LabPlace }) {
+function Hill({ hours, t, setT, place }: { hours: DayHour[]; t: number; setT: (t: number) => void; place: DayPlace }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(1000);
   useEffect(() => {

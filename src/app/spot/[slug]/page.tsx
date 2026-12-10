@@ -21,6 +21,8 @@ import { WindPanel } from "../../components/wind/WindPanel";
 import { WxWeek } from "../../components/wind/WxWeek";
 import { Star } from "../../components/wind/Star";
 import { Headlines, detailHeadlines } from "../../components/Headlines";
+import { PlaceDay } from "../../components/day/DayLine";
+import { spotDay } from "@/lib/dayData";
 import { getWx } from "@/lib/wx";
 import { BestHoursBand } from "../../components/BestHoursBand";
 import { Outlook } from "../../components/Outlook";
@@ -103,6 +105,8 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
               <p className="big">{headline ?? "–"}<small>uvi</small></p>
               {night ? <MoonGlyph /> : <SunGlyph uvi={headline} />}
             </div>
+
+            <PlaceDay place={spotDay(s, wx)} now={Date.now()} />
 
             <Headlines label="Wind and rain at a glance" items={detailHeadlines(spot, wx, spot.tz)} />
 

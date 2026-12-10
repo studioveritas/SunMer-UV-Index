@@ -10,7 +10,7 @@ import { landWind, windAt } from "./landwind";
 
 export interface LocalPlace {
   slug: string; name: string; lat: number; lon: number; kind: string; wind: number | null; gust: number | null; dir: number | null;
-  tz?: string; hours?: { t: number; uv: number }[];
+  tz?: string; hours?: { t: number; uv: number; wind?: number | null; dir?: number | null; gust?: number | null }[];
 }
 
 const niceStep = (x: number) => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 2.25 ? 2 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p; };
@@ -37,7 +37,7 @@ function uvAt(hours: { t: number; uv: number }[] | undefined, t: number) {
  * change the range, tap the ground to read it. The forecast wind is shaped by
  * the land; the Sun layer shows sun and shade and what that does to UV.
  */
-export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRange }: { place: LocalPlace; rangeKm: number; displayKm: number; survey: boolean; toggleSurvey: () => void; onRange: (km: number) => void }) {
+export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRange, time }: { place: LocalPlace; rangeKm: number; displayKm: number; survey: boolean; toggleSurvey: () => void; onRange: (km: number) => void; time?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [data, setData] = useState<Data | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "partial" | "none">("loading");
@@ -45,7 +45,7 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
   const [pan, setPan] = useState({ e: 0, n: 0 });            // metres east / north of the place
   const [drag, setDrag] = useState({ x: 0, y: 0, glide: false }); // live offset in px until new data lands
   const [tap, setTap] = useState<{ x: number; y: number } | null>(null);
-  const [sunOn, setSunOn] = useState(false);
+  const [sunOn, setSunOn] = useState(time !== undefined);
   const day = useMemo(() => sunDay(Date.now(), place.lat, place.lon), [place.lat, place.lon]);
   const [sunT, setSunT] = useState(() => {
     const now = Date.now();
@@ -53,7 +53,12 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
     return day.noon;
   });
   const [sunTApplied, setSunTApplied] = useState(sunT);
+  useEffect(() => { if (time !== undefined) setSunT(time); }, [time]);
   useEffect(() => { const t = setTimeout(() => setSunTApplied(sunT), 120); return () => clearTimeout(t); }, [sunT]);
+  // the hour's forecast wind (one timeline) or the wind now
+  const hourNow = place.hours?.find((h) => sunTApplied >= h.t && sunTApplied < h.t + 3600e3);
+  const wDir = time !== undefined && hourNow?.dir != null ? hourNow.dir : place.dir;
+  const wSpd = time !== undefined && hourNow?.wind != null ? hourNow.wind : place.wind;
   const live = useRef({ displayKm, onRange, mpp: 1, pan }); live.current = { ...live.current, displayKm, onRange, pan };
 
   // 1 · load terrain and map data for this place, range and pan
@@ -84,14 +89,14 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
   }, [place.lat, place.lon, rangeKm, pan]);
 
   const grid: Grid | null = useMemo(() => (data?.ok ? { g: data.g, gw: data.gw, gh: data.gh, cell: data.cell, mpp: data.f.mpp } : null), [data]);
-  const landwind = useMemo(() => (grid && place.dir !== null ? landWind(grid, place.dir) : null), [grid, place.dir]);
+  const landwind = useMemo(() => (grid && wDir !== null ? landWind(grid, wDir) : null), [grid, wDir]);
   const sun = useMemo(() => (grid && sunOn ? sunField(grid, sunTApplied, place.lat, place.lon) : null), [grid, sunOn, sunTApplied, place.lat, place.lon]);
 
   // 2 · draw: map (and sun) as the background, land-shaped wind on top
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const k = place.wind ?? 0, sp = 0.35 + k / 45;
-    const base = (((place.dir ?? 0) + 180) * Math.PI) / 180, bx = Math.sin(base), by = -Math.cos(base);
+    const k = wSpd ?? 0, sp = 0.35 + k / 45;
+    const base = (((wDir ?? 0) + 180) * Math.PI) / 180, bx = Math.sin(base), by = -Math.cos(base);
     return stream(cv, {
       count: Math.round((window.innerWidth < 600 ? 520 : 1000) * (survey ? 0.6 : 0.85)),
       alpha: survey ? 0.6 : 0.65,
@@ -110,7 +115,7 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
         setInfo(drawLocal(b, W, H, data, pal, cv, place, rangeKm, sun));
       },
     });
-  }, [data, survey, place, rangeKm, landwind, sun]);
+  }, [data, survey, place, rangeKm, landwind, sun, wSpd, wDir]);
 
   // 3 · gestures: drag to pan (momentum), scroll / pinch for range, tap to read the ground
   useEffect(() => {
@@ -162,7 +167,7 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
   const uvFlat = uvAt(place.hours, sunT);
   const here = grid && data ? probe(grid, sun, data.pxy[0], data.pxy[1]) : null;
   const read = tap && grid ? probe(grid, sun, tap.x, tap.y) : null;
-  const windTxt = landwind && place.wind !== null ? `Wind ${Math.round(place.wind)} km/h · ${Math.round(place.wind * landwind.minF)}–${Math.round(place.wind * landwind.maxF)} with the terrain` : null;
+  const windTxt = landwind && wSpd != null ? `Wind ${Math.round(wSpd)} km/h${time !== undefined ? ` at ${clock(sunTApplied, place.tz)}` : ""} · ${Math.round(wSpd * landwind.minF)}–${Math.round(wSpd * landwind.maxF)} with the terrain` : null;
   const caption = state === "loading" ? "Loading terrain…" : state === "none" ? "Local terrain couldn't load. Check the connection." :
     info ? <>Contours {info.step} m · index {info.step * 5} m{data?.centre != null && <><br />{place.name} {Math.round(data.centre).toLocaleString("en-GB")} m</>}{windTxt && <><br />{windTxt}</>}<br /><span>AWS Terrain Tiles{data?.vec ? " · OpenFreeMap" : ""} · wind and sun modelled</span></> : null;
 
@@ -190,10 +195,14 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
           </button>
           {sunOn && day.rise && day.set && (
             <>
-              <label className="sun-row">
-                <span className="sun-t">{clock(sunT, place.tz)}</span>
-                <input type="range" min={day.rise} max={day.set} step={5 * 60e3} value={sunT} onChange={(e) => setSunT(+e.target.value)} aria-label="Time of day for sun and shade" aria-valuetext={clock(sunT, place.tz)} />
-              </label>
+              {time === undefined ? (
+                <label className="sun-row">
+                  <span className="sun-t">{clock(sunT, place.tz)}</span>
+                  <input type="range" min={day.rise} max={day.set} step={5 * 60e3} value={sunT} onChange={(e) => setSunT(+e.target.value)} aria-label="Time of day for sun and shade" aria-valuetext={clock(sunT, place.tz)} />
+                </label>
+              ) : (
+                <p className="sun-row"><span className="sun-t">{clock(sunT, place.tz)}</span><span className="sun-follow">Follows the plan above</span></p>
+              )}
               <p className="sun-read">
                 Sun {Math.round((sunNow.alt * 180) / Math.PI)}° high, from the {COMPASS[Math.round(((sunNow.az * 180) / Math.PI) / 22.5) % 16]}
                 {uvFlat !== null && <> · UV {uvFlat.toFixed(1)} on open flat ground</>}

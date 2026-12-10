@@ -1,11 +1,11 @@
 import { getAllCitiesUv } from "@/lib/service";
-import { getSeaUv, getSnowUv } from "@/lib/spotService";
+import { getSeaUv, getSnowUv, type SpotUv } from "@/lib/spotService";
 import { bestWindow, getWx, summitGust, verdictFor, wxDay, wxNow, type Wx } from "@/lib/wx";
 import { uviAt } from "@/lib/burn";
 import { COUNTRY_LABEL } from "@/lib/config/spots";
 import type { City, CityUv } from "@/lib/types";
 import type { Spot } from "@/lib/config/spots";
-import type { LabPlace, LabHour } from "./types";
+import type { DayPlace, DayHour } from "./dayTypes";
 
 async function pool<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
@@ -19,7 +19,7 @@ async function pool<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): 
 const COUNTRY: Record<string, string> = { ...COUNTRY_LABEL, NL: "Netherlands", BE: "Belgium", DE: "Germany", ES: "Spain", PT: "Portugal", IE: "Ireland", DK: "Denmark", LU: "Luxembourg", SE: "Sweden", NO: "Norway" };
 
 /** Today's hours 05:00–22:00 local, UV from the place's curve, weather from the blended forecast. */
-function hoursFor(uv: CityUv, wx: Wx, tz: string, now: Date): LabHour[] {
+function hoursFor(uv: CityUv, wx: Wx, tz: string, now: Date): DayHour[] {
   const day = wxDay(wx, tz, 0, now);
   const hourOf = (t: number) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(t)));
   const base = day.length ? day.map((h) => Date.parse(h.time)) : Array.from({ length: 24 }, (_, i) => { const d = new Date(now); d.setUTCHours(i, 0, 0, 0); return d.getTime(); });
@@ -35,7 +35,7 @@ function hoursFor(uv: CityUv, wx: Wx, tz: string, now: Date): LabHour[] {
     .filter((h) => h.hour >= 5 && h.hour <= 22);
 }
 
-function build(p: City & Partial<Spot>, uv: CityUv, wx: Wx, extra: Partial<LabPlace>, now: Date): LabPlace {
+function build(p: City & Partial<Spot>, uv: CityUv, wx: Wx, extra: Partial<DayPlace>, now: Date): DayPlace {
   const h = wxNow(wx, now);
   const v = h ? verdictFor(p, h) : null;
   const day = wxDay(wx, p.tz, 0, now);
@@ -58,16 +58,22 @@ function build(p: City & Partial<Spot>, uv: CityUv, wx: Wx, extra: Partial<LabPl
   };
 }
 
-/** Every city, beach and resort with today's hour-by-hour UV, wind and rain: one payload for all three directions. */
-export async function getLabPlaces(now = new Date()): Promise<LabPlace[]> {
-  const [cities, sea, snow] = await Promise.all([getAllCitiesUv(), getSeaUv(), getSnowUv()]);
-  const rows: { p: City & Partial<Spot>; uv: CityUv; extra: Partial<LabPlace> }[] = [
-    ...cities.map((c) => ({ p: c.city as City & Partial<Spot>, uv: c, extra: {} })),
-    ...[...sea, ...snow].map((s) => ({
-      p: s.spot, uv: s.uv,
-      extra: { face: s.face, sea: s.conditions.seaC, waves: s.conditions.waveM, snowCm: s.conditions.snowDepthM !== null ? Math.round(s.conditions.snowDepthM * 100) : null, fresh: s.conditions.freshCm48h, altitude: s.spot.kind === "ski" ? s.headlineM : null },
-    })),
-  ];
+const spotExtra = (s: SpotUv): Partial<DayPlace> => ({
+  face: s.face, sea: s.conditions.seaC, waves: s.conditions.waveM,
+  snowCm: s.conditions.snowDepthM !== null ? Math.round(s.conditions.snowDepthM * 100) : null,
+  fresh: s.conditions.freshCm48h, altitude: s.spot.kind === "ski" ? s.headlineM : null,
+});
+
+/** One city's day, from data the city page already has. */
+export const cityDay = (city: City, uv: CityUv, wx: Wx, now = new Date()) => build(city as City & Partial<Spot>, uv, wx, {}, now);
+/** One spot's day, from data the spot page already has. */
+export const spotDay = (s: SpotUv, wx: Wx, now = new Date()) => build(s.spot, s.uv, wx, spotExtra(s), now);
+
+/** Every beach or every resort with today's hour-by-hour UV, wind and rain, for the Field map. */
+export async function getDayPlaces(kind: "sea" | "snow" | "city", now = new Date()): Promise<DayPlace[]> {
+  const rows: { p: City & Partial<Spot>; uv: CityUv; extra: Partial<DayPlace> }[] = kind === "city"
+    ? (await getAllCitiesUv()).map((c) => ({ p: c.city as City & Partial<Spot>, uv: c, extra: {} }))
+    : (await (kind === "sea" ? getSeaUv() : getSnowUv())).map((s) => ({ p: s.spot, uv: s.uv, extra: spotExtra(s) }));
   const wxs = await pool(rows, 6, ({ p }) => getWx(p));
   return rows.map((r, i) => build(r.p, r.uv, wxs[i], r.extra, now));
 }

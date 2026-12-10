@@ -6,11 +6,11 @@ import { WindMap } from "@/app/components/wind/WindMap";
 import { LocalMap } from "@/app/components/wind/LocalMap";
 import { useSurvey } from "@/app/components/wind/MapSwitch";
 import { DayStrip, Pill, Arrow } from "./parts";
-import { KIND_LABEL, SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type LabPlace } from "./client";
+import { KIND_LABEL, SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type DayPlace } from "./client";
 
 type Filter = "all" | "city" | "sea" | "ski";
 /** Opening range by kind of place: a city block, a beach, a ski area. */
-const DEFAULT_KM: Record<LabPlace["kind"], number> = { city: 3, beach: 2, surf: 2, ski: 8 };
+import { DEFAULT_KM } from "./GroundMap";
 const clampKm = (k: number) => Math.round(Math.min(10, Math.max(1, k)) * 10) / 10;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" }, { id: "city", label: "Cities" }, { id: "sea", label: "Sea" }, { id: "ski", label: "Snow" },
@@ -22,7 +22,7 @@ const FILTERS: { id: Filter; label: string }[] = [
  * the sheet has three snap points (peek, half, full) and follows the finger;
  * on desktop it floats beside the map.
  */
-export function Field({ places, now }: { places: LabPlace[]; now: number }) {
+export function Field({ places, now, embedded = false, backLabel = "Europe", label = "Live wind over every city, beach and resort. Tap a dot to fly in." }: { places: DayPlace[]; now: number; embedded?: boolean; backLabel?: string; label?: string }) {
   const [filter, setFilter] = useState<Filter>("all");
   const shown = useMemo(() => places.filter((p) => filter === "all" || (filter === "sea" ? p.kind === "surf" || p.kind === "beach" : p.kind === filter)), [places, filter]);
   const strongest = useMemo(() => [...shown].sort((a, b) => (b.uvMax ?? -1) - (a.uvMax ?? -1))[0], [shown]);
@@ -46,9 +46,9 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
   const local = useMemo(() => place && { slug: place.slug, name: place.name, lat: place.lat, lon: place.lon, kind: place.kind, wind: place.wind, gust: place.gust, dir: place.dir, tz: place.tz, hours: place.hours.map((h) => ({ t: h.t, uv: h.uv })) }, [place]);
 
   return (
-    <div className="lab-field" data-zoomed={focus || undefined}>
+    <div className={`lab-field${embedded ? " embedded" : ""}`} data-zoomed={focus || undefined}>
       <div className="field-map europe" aria-hidden={focus || undefined}>
-        <WindMap points={points} terrain={0.8} label="Live wind over every city, beach and resort. Tap a dot to open its day." onSelect={choose} selected={place?.slug} />
+        <WindMap points={points} terrain={0.8} label={label} onSelect={choose} selected={place?.slug} />
       </div>
 
       {focus && local && (
@@ -60,7 +60,7 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
       <div className="field-top">
         {focus ? (
           <>
-            <button type="button" className="zoom-back" onClick={() => setFocus(false)}><span aria-hidden>←</span> Europe</button>
+            <button type="button" className="zoom-back" onClick={() => setFocus(false)}><span aria-hidden>←</span> {backLabel}</button>
             <div className="range" role="group" aria-label="Range">
               <button type="button" aria-label="Closer" onClick={() => setRange(km <= 2 ? km - 0.5 : km - 1)} disabled={km <= 1}>−</button>
               <input type="range" min={1} max={10} step={0.5} value={km} onChange={(e) => setRange(+e.target.value)} aria-label="Range in kilometres" aria-valuetext={`${km} kilometres`} />
@@ -68,7 +68,7 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
               <button type="button" aria-label="Wider" onClick={() => setRange(km < 2 ? km + 0.5 : km + 1)} disabled={km >= 10}>+</button>
             </div>
           </>
-        ) : (
+        ) : embedded ? null : (
         <div className="seg-chips" role="group" aria-label="Show">
           {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
         </div>
@@ -113,7 +113,7 @@ export function Field({ places, now }: { places: LabPlace[]; now: number }) {
   );
 }
 
-function PlaceDay({ place, now }: { place: LabPlace; now: number }) {
+function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
   const cover = coverWindow(place.hours);
   const burn = burnFrom(place.hours, Math.max(now, place.hours[0]?.t ?? now), SKIN[1].med);
   const tiles = [
