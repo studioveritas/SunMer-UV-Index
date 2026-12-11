@@ -84,7 +84,15 @@ export function terrariumSampler(v: { la0: number; la1: number; lo0: number; lo1
 }
 
 /* ---------- Palettes: Contour Press looks, mapped to the SunMer modes ---------- */
-const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+// Reads #rgb, #rrggbb and rgb()/rgba(): browsers may hand back "#fff", which the old reader turned into pure blue.
+const hex = (h: string) => {
+  const s = h.trim();
+  const m = s.match(/^rgba?\(([^)]+)\)/i);
+  if (m) return m[1].split(/[ ,/]+/).slice(0, 3).map((v) => Math.round(Number.parseFloat(v)) || 0);
+  let x = s.replace("#", "");
+  if (x.length === 3 || x.length === 4) x = x.slice(0, 3).split("").map((c) => c + c).join("");
+  const n = parseInt(x.slice(0, 6), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255];
+};
 const mix = (a: string, b: string, t: number) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
 export interface SurveyPal { name: string; paper: string; ink: string; accent: string; dark: boolean }
 export const MONO_SURVEY: SurveyPal = { name: "Mono Survey", paper: "#F2F1EC", ink: "#151515", accent: "#E2512F", dark: false };

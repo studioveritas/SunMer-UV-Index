@@ -135,3 +135,12 @@ table.cmp thead th { color: var(--muted); font-weight: 500; border-top: 0; }
 @media (prefers-reduced-motion: reduce) { .sw-knob, .sw-track { transition: none; } }
 /* Local map in light: calm wind must still read over pale paper */
 :root:is([data-mode="light"], [data-look="vibrant"]) .local-canvas { --w0: #7d776f; --w1: #6b5f55; --w2: #c4572f; }
+
+/* Light mode maps: pale field green with dark ink, in the Contour Press balance
+   (Mono Survey #F2F1EC / #151515 moved to sage). Panels on the map mix with this paper too. */
+:root[data-mode="light"] :is(.ground-map, .lab-field, .map-wrap) {
+  --paper: #E6EDDD; --ink: #17201A; --muted: #56604F; --rule: rgba(23,32,26,.16);
+  --w0: #8f9a86; --w1: #5c6a57; --w2: #c4572f;
+  --contour-major: rgba(201,58,34,.42); --contour-minor: rgba(201,58,34,.16);
+}
+:root[data-mode="light"] :is(.ground-map, .lab-field, .map-wrap) .local-canvas { --w0: #8f9a86; --w1: #5c6a57; --w2: #c4572f; }

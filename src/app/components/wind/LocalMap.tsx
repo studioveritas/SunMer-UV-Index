@@ -14,7 +14,15 @@ export interface LocalPlace {
 }
 
 const niceStep = (x: number) => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 2.25 ? 2 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p; };
-const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+// Reads #rgb, #rrggbb and rgb()/rgba(): browsers may hand back "#fff", which the old reader turned into pure blue.
+const hex = (h: string) => {
+  const s = h.trim();
+  const m = s.match(/^rgba?\(([^)]+)\)/i);
+  if (m) return m[1].split(/[ ,/]+/).slice(0, 3).map((v) => Math.round(Number.parseFloat(v)) || 0);
+  let x = s.replace("#", "");
+  if (x.length === 3 || x.length === 4) x = x.slice(0, 3).split("").map((c) => c + c).join("");
+  const n = parseInt(x.slice(0, 6), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255];
+};
 const mixc = (a: string, b: string, t: number) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
 const clock = (t: number, tz?: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
 const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -251,7 +259,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
     for (let o = 0; o < sun.sw * sun.sh; o++) {
       const r = sun.ratio[o], p = o * 4;
       if (Number.isNaN(r)) continue;
-      if (!sun.lit[o]) { q[p] = dark ? 8 : 40; q[p + 1] = dark ? 18 : 62; q[p + 2] = dark ? 40 : 110; q[p + 3] = dark ? 150 : 95; }
+      if (!sun.lit[o]) { q[p] = dark ? 8 : 34; q[p + 1] = dark ? 18 : 52; q[p + 2] = dark ? 40 : 38; q[p + 3] = dark ? 150 : 90; }
       else if (r > 1.05) { const a = Math.min(1, (r - 1.05) / 0.9); q[p] = 242; q[p + 1] = 104; q[p + 2] = 63; q[p + 3] = Math.round(a * (dark ? 120 : 80)); }
     }
     const off = document.createElement("canvas"); off.width = sun.sw; off.height = sun.sh; off.getContext("2d")!.putImageData(img, 0, 0);
@@ -264,7 +272,7 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
     if (stroke) { b.strokeStyle = stroke; b.lineWidth = w; b.stroke(); }
   };
   const lines = (rs: [number, number][][], stroke: string, w: number, dash?: number[]) => { if (!rs.length) return; b.save(); if (dash) b.setLineDash(dash); b.beginPath(); for (const r of rs) r.forEach(([x, y], i) => (i ? b.lineTo(x, y) : b.moveTo(x, y))); b.strokeStyle = stroke; b.lineWidth = w; b.lineCap = "round"; b.lineJoin = "round"; b.stroke(); b.restore(); };
-  const water = P ? (P.dark ? "#0b2236" : "#cfe0e6") : mixc(paper, "#4aa3df", 0.22);
+  const water = P ? (P.dark ? "#0b2236" : "#cfe0e6") : mixc(paper, "#5b9fb0", 0.3);
   if (vec && P) { poly(vec.wood, P.dark ? "rgba(124,134,145,.10)" : "rgba(21,21,21,.05)"); poly(vec.ice, P.dark ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.55)"); }
   if (vec) poly(vec.water, water); // fill only: the sea is cut along tile edges, outlines would draw a grid
 
@@ -278,8 +286,8 @@ function drawLocal(b: CanvasRenderingContext2D, W: number, H: number, d: Data, P
   }
 
   if (vec) {
-    lines(vec.rivers, P ? (P.dark ? "rgba(110,160,210,.7)" : "rgba(60,110,150,.75)") : mixc(paper, "#4aa3df", 0.5), 1.4);
-    lines(vec.streams, P ? (P.dark ? "rgba(110,160,210,.45)" : "rgba(60,110,150,.5)") : mixc(paper, "#4aa3df", 0.35), 0.7);
+    lines(vec.rivers, P ? (P.dark ? "rgba(110,160,210,.7)" : "rgba(60,110,150,.75)") : mixc(paper, "#3f8798", 0.55), 1.4);
+    lines(vec.streams, P ? (P.dark ? "rgba(110,160,210,.45)" : "rgba(60,110,150,.5)") : mixc(paper, "#3f8798", 0.38), 0.7);
     if (P) {
       if (rangeKm <= 4) poly(vec.buildings, m(P.dark ? 0.35 : 0.5));
       lines(vec.roads.path, m(0.55), 0.7, [3, 3]);
