@@ -48,11 +48,10 @@ export function AlertToggle({ city, cityName }: { city: string; cityName: string
       const subscription =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) }));
-      const skin = Number(localStorage.getItem("uv:skin")) || undefined;
       const res = await fetch("/api/alerts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription, city, threshold, skin }),
+        body: JSON.stringify({ subscription, city, threshold }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Couldn't save the alert.");
       localStorage.setItem(`uv:alert:${city}`, String(threshold));

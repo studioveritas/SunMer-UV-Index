@@ -6,7 +6,7 @@ import { WindMap } from "@/app/components/wind/WindMap";
 import { LocalMap } from "@/app/components/wind/LocalMap";
 import { useSurvey } from "@/app/components/wind/MapSwitch";
 import { DayStrip, Pill, Arrow } from "./parts";
-import { KIND_LABEL, SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type DayPlace } from "./client";
+import { KIND_LABEL, WHO, compass, coverWindow, fmtTime, type DayPlace } from "./client";
 
 type Filter = "all" | "city" | "sea" | "ski";
 /** Opening range by kind of place: a city block, a beach, a ski area. */
@@ -115,10 +115,9 @@ export function Field({ places, now, embedded = false, backLabel = "Europe", lab
 
 function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
   const cover = coverWindow(place.hours);
-  const burn = burnFrom(place.hours, Math.max(now, place.hours[0]?.t ?? now), SKIN[1].med);
   const tiles = [
     { k: "UV now", v: place.uvNow ?? "–", s: WHO(place.uvNow) },
-    { k: "Burn, skin II", v: burn === null ? "None" : burn >= 120 ? `${Math.round(burn / 60)} h` : `${burn} min`, s: burn === null ? "Unlikely today" : "Unprotected, from now" },
+    { k: "Wind", v: place.wind === null ? "–" : `${Math.round(place.wind)}`, s: `km/h · ${compass(place.dir)}` },
     { k: place.kind === "ski" ? "Summit gusts" : "Gusts", v: place.gust === null ? "–" : `${Math.round(place.gust)}`, s: "km/h" },
     { k: "Best window", v: place.best ? `${fmtTime(place.best.from, place.tz).slice(0, 2)}–${fmtTime(place.best.to, place.tz).slice(0, 2)}` : "–", s: place.best?.label ?? "" },
   ];

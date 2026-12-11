@@ -16,7 +16,7 @@ const SIZE: Record<Format, string> = { story: "1080 × 1920", post: "1080 × 135
  */
 export function CardDownload({ slug, cityName, compact = false, kind = "day" }: { slug: string; cityName: string; compact?: boolean; kind?: "day" | "week" }) {
   const ls = useLook();
-  const look = ls ? (ls.look === "sunmer" ? `sunmer&mode=${ls.mode}` : "vibrant") : "sunmer&mode=dark";
+  const look = `sunmer&mode=${ls?.mode ?? "dark"}`;
   const [busy, setBusy] = useState<Format | null>(null);
   const [msg, setMsg] = useState("");
 

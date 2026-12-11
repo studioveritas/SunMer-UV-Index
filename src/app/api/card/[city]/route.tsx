@@ -9,7 +9,6 @@ import { getSpotUv } from "@/lib/spotService";
 import { DESCRIPTOR, displayDate, displayTime, phaseSky } from "@/lib/palette";
 import { moonGlyphSvg, sunGlyphSvg } from "@/lib/glyph";
 import { whoCategory } from "@/lib/who";
-import { VibrantCard } from "../vibrantCard";
 import { SunMerCard } from "../sunmerCard";
 import { WeekCard } from "../weekCard";
 import { buildWeek } from "@/lib/week";
@@ -49,7 +48,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ city: string }>
   const format = (params.get("format") ?? "story") as keyof typeof FORMATS;
   const { width, height } = FORMATS[format] ?? FORMATS.story;
   const lookParam = params.get("look");
-  const look = lookParam === "classic" ? "classic" : lookParam === "vibrant" ? "vibrant" : "sunmer";
+  const look = lookParam === "classic" ? "classic" : "sunmer"; // Vibrant retired: old links get SunMer
   const mode = params.get("mode") === "light" ? "light" : "dark";
   const download = params.get("download") === "1";
   const kind = params.get("kind") === "week" ? "week" : "day";
@@ -85,20 +84,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ city: string }>
         { name: "Plex Mono Medium", data: plexMedium, weight: 500 },
         { name: "Zalando", data: zal, weight: 700 },
         { name: "Zalando Expanded", data: zalWide, weight: 800 },
-      ],
-      headers,
-    });
-  }
-
-  if (look === "vibrant") {
-    const [plex, plexLight, plexMedium] = await Promise.all([font("plex-mono-400.woff"), font("plex-mono-300.woff"), font("plex-mono-500.woff")]);
-    return new ImageResponse(<VibrantCard uv={uv} width={width} height={height} host={host} badge={badge} />, {
-      width,
-      height,
-      fonts: [
-        { name: "Plex Mono", data: plex, weight: 400 },
-        { name: "Plex Mono Light", data: plexLight, weight: 300 },
-        { name: "Plex Mono Medium", data: plexMedium, weight: 500 },
       ],
       headers,
     });

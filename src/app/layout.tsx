@@ -35,14 +35,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0c0c0d", width: "device-width", initialScale: 1 };
 
 /**
- * Two looks: SunMer (leads, dark by default, with a light mode) and Vibrant.
- * Order: ?look= / ?mode= in the URL, then this device's last choice, then SunMer dark.
+ * One look, SunMer, in dark (default) or light mode.
+ * Order: ?mode= in the URL, then this device's last choice, then dark.
  * Runs before paint, so there is no flash of the wrong look.
  */
 const lookScript = `(function(){try{var q=new URLSearchParams(location.search),s=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
-var l=q.get("look")||s("sunmer:look"),m=q.get("mode")||s("sunmer:mode");l=l==="vibrant"?"vibrant":"sunmer";m=m==="light"?"light":"dark";
+var l="sunmer",m=q.get("mode")||s("sunmer:mode");m=m==="light"?"light":"dark";
 var r=document.documentElement;r.dataset.look=l;r.dataset.mode=m;
-var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",l==="vibrant"?"#fbfaf8":m==="light"?"#ffffff":"#0c0c0d");}catch(e){}})();`;
+var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",m==="light"?"#ffffff":"#0c0c0d");}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

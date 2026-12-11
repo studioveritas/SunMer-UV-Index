@@ -46,8 +46,10 @@ export function LocalMap({ place, rangeKm, displayKm, survey, toggleSurvey, onRa
   const [drag, setDrag] = useState({ x: 0, y: 0, glide: false }); // live offset in px until new data lands
   const [tap, setTap] = useState<{ x: number; y: number } | null>(null);
   const [sunOn, setSunOn] = useState(time !== undefined);
-  const day = useMemo(() => sunDay(Date.now(), place.lat, place.lon), [place.lat, place.lon]);
+  // With a shared time, start from it: the server and the browser then render the same text.
+  const day = useMemo(() => sunDay(time ?? Date.now(), place.lat, place.lon), [place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sunT, setSunT] = useState(() => {
+    if (time !== undefined) return time;
     const now = Date.now();
     if (day.rise && day.set && now > day.rise + 30 * 60e3 && now < day.set - 30 * 60e3) return now;
     return day.noon;

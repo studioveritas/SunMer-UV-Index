@@ -6,7 +6,6 @@ import { COUNTRY_LABEL, SPORT_LABEL, SPOTS, getSpot } from "@/lib/config/spots";
 import { getSpotUv } from "@/lib/spotService";
 import { whoBand, whoCategory } from "@/lib/who";
 import { displayDate, displayTime } from "@/lib/palette";
-import { VIBRANT_DESCRIPTOR } from "@/lib/vibrant";
 import { bestHours } from "@/lib/bestHours";
 import { buildWeek } from "@/lib/week";
 import { SURFACES, wetsuitFor } from "@/lib/exposure";
@@ -16,7 +15,6 @@ import { SEASON_COPY, seasonFor } from "@/lib/season";
 import { Category, Gauge, MoonGlyph, Sky, SunGlyph } from "../../ui";
 import { CityTabs } from "../../components/CityTabs";
 import { WeekAhead } from "../../components/WeekAhead";
-import { BurnPanel } from "../../components/BurnPanel";
 import { WindPanel } from "../../components/wind/WindPanel";
 import { WxWeek } from "../../components/wind/WxWeek";
 import { Star } from "../../components/wind/Star";
@@ -64,7 +62,6 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
   const now = new Date();
   const bandDay = night && Date.parse(sun.sunset ?? "0") < now.getTime() ? new Date(now.getTime() + 12 * 3600_000) : now;
   const best = bestHours(uvCurve, bandDay, spot.lat, spot.lon, now);
-  const faceCurve = uvCurve.map((p) => ({ ...p, uvi: round1(p.uvi * s.face) }));
   const facePeak = headline === null ? null : round1(headline * s.face);
   const ski = spot.kind === "ski";
   const snowy = surface === "fresh-snow" || surface === "snow";
@@ -85,7 +82,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
           <div>
             <h1 className="label">{spot.name}: {night ? "tomorrow's" : "today's"} peak UV {headlineLabel(spot)}</h1>
             <p className="sublabel">
-              {night ? "After sunset. Showing tomorrow" : category ? <><span className="desc-vibrant">{VIBRANT_DESCRIPTOR[category]}</span><span className="desc-sunmer">{band?.label} UV</span></> : "Waiting for sources"}
+              {night ? "After sunset. Showing tomorrow" : category ? <>{band?.label} UV</> : "Waiting for sources"}
             </p>
           </div>
           <p className="label">{displayDate(now, spot.tz)}</p>
@@ -166,13 +163,6 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
             </section>
             {!ski && suit && <p className="note">Water at {Math.round(cond.seaC!)}°C calls for {suit.suit}. What stays in the sun: {suit.exposed.toLowerCase()}.</p>}
 
-            {!night && (
-              <section className="block">
-                <p className="label">Burn time {ski ? "on snow" : spot.kind === "surf" ? "in the water" : "on the sand"}</p>
-                <BurnPanel curve={faceCurve} tz={spot.tz} />
-                <p className="note">For your face, including reflection off the {SURFACES[surface].label.toLowerCase()}. Cold and wind hide it: you feel no heat, you still burn.</p>
-              </section>
-            )}
 
             <section className="block">
               <p className="label">{night ? "Lowest-UV hours tomorrow" : `Lowest-UV hours to ${ski ? "ski" : spot.kind === "surf" ? "surf" : "be out"}`}</p>

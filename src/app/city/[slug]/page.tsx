@@ -4,16 +4,13 @@ import { CITIES, getCity } from "@/lib/config/cities";
 import { getCityUv } from "@/lib/service";
 import { getProvider } from "@/lib/providers";
 import { whoBand } from "@/lib/who";
-import { DESCRIPTOR, displayDate, displayTime } from "@/lib/palette";
+import { displayDate, displayTime } from "@/lib/palette";
 import type { Metadata } from "next";
 import { Category, Gauge, MoonGlyph, PaletteDots, Sky, SunGlyph } from "../../ui";
-import { DoseLog } from "../../components/DoseLog";
 import { BestHoursBand } from "../../components/BestHoursBand";
 import { CardDownload } from "../../components/CardDownload";
 import { bestHours } from "@/lib/bestHours";
-import { localDate } from "@/lib/time";
 import { whoCategory } from "@/lib/who";
-import { BurnPanel } from "../../components/BurnPanel";
 import { AlertToggle } from "../../components/AlertToggle";
 import { Curve } from "../../components/Curve";
 import { Outlook } from "../../components/Outlook";
@@ -27,7 +24,6 @@ import { PlaceDay } from "../../components/day/DayLine";
 import { cityDay } from "@/lib/dayData";
 import { getWx } from "@/lib/wx";
 import { buildWeek } from "@/lib/week";
-import { VIBRANT_DESCRIPTOR } from "@/lib/vibrant";
 
 export const revalidate = 900;
 
@@ -90,9 +86,9 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
             <h1 className="label">{city.name}: {night ? "tomorrow's" : "today's"} peak UV <PaletteDots /></h1>
             <p className="sublabel">
               {night ? "After sunset. Showing tomorrow" : !headlineCategory ? "Waiting for sources" : phase === "dusk" ? (
-                <>Golden hour. <span className="desc-classic">Shades of rose &amp; lavender</span><span className="desc-vibrant">Shades of pink &amp; violet</span><span className="desc-sunmer">{band?.label} UV</span></>
+                <>Golden hour. {band?.label} UV</>
               ) : (
-                <><span className="desc-classic">{DESCRIPTOR[headlineCategory]}</span><span className="desc-vibrant">{VIBRANT_DESCRIPTOR[headlineCategory]}</span><span className="desc-sunmer">{band?.label} UV</span></>
+                <>{band?.label} UV</>
               )}
             </p>
           </div>
@@ -140,16 +136,9 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
 
         <WindPanel place={city} wx={wx} />
 
-        {!night && <BurnPanel curve={uvCurve} tz={city.tz} />}
-
         <section className="block">
           <p className="label">{night ? "Best hours for a run tomorrow" : "Best hours for a run"}</p>
           <BestHoursBand best={best} tz={city.tz} />
-        </section>
-
-        <section className="block">
-          <p className="label">Your dose today</p>
-          <DoseLog curve={uvCurve} tz={city.tz} date={localDate(now, city.tz)} />
         </section>
 
         <section className="block pair" aria-label="Conditions">

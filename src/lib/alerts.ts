@@ -5,7 +5,7 @@ import { store } from "./store";
 import { getCity } from "./config/cities";
 import { getCityUv } from "./service";
 import { localDate } from "./time";
-import { burnMinutes, type SkinTypeId } from "./burn";
+import type { SkinTypeId } from "./burn";
 
 /**
  * UV threshold alerts over Web Push.
@@ -101,10 +101,9 @@ export async function runAlerts(): Promise<{ checked: number; sent: number; remo
     });
     if (!kind) continue;
 
-    const burn = sub.skin ? burnMinutes(uv.hourlyCurve, now, sub.skin) : null;
     const body =
       kind === "now"
-        ? `UV is ${uv.consensus.current} in ${city.name} right now.${burn ? ` Unprotected, your skin type burns in about ${burn} min.` : ""}`
+        ? `UV is ${uv.consensus.current} in ${city.name} right now.`
         : `UV reaches ${uv.consensus.todayMax} in ${city.name} today. Plan shade around midday.`;
 
     try {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Arrow, Pill } from "./parts";
-import { SKIN, WHO, burnFrom, compass, coverWindow, fmtTime, type DayHour, type DayPlace } from "./client";
+import { WHO, compass, coverWindow, fmtTime, type DayHour, type DayPlace } from "./client";
 import { GroundMap } from "./GroundMap";
 
 export function uvAt(hours: DayHour[], t: number) {
@@ -16,7 +16,7 @@ export const hourAt = (hours: DayHour[], t: number) => hours.find((h) => t >= h.
 /**
  * Plan your day: the day's UV as nested contour lines (a hill of light) with one
  * time control. The readings, the plan and the ground map below all follow it:
- * one timeline for UV, burn time, wind, rain, sun and shade.
+ * one timeline for UV, wind, rain, sun and shade.
  */
 export function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
   // UV that reaches the face: water, sand and snow reflect it back up
@@ -25,12 +25,12 @@ export function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
   const clampT = (x: number) => Math.min(t1 - 60e3, Math.max(t0, x));
   const [t, setRaw] = useState(() => clampT(now));
   const setT = (x: number) => setRaw(clampT(x));
-  const [skin, setSkin] = useState(1);
   useEffect(() => { setRaw(clampT(Date.now())); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- start at the visitor's now, not the cached page's
   if (!hours.length) return null;
 
   const uv = uvAt(hours, t), h = hourAt(hours, t);
-  const burn = burnFrom(hours, t, SKIN[skin].med);
+  const up = place.sunrise !== null && place.sunset !== null && t >= place.sunrise && t <= place.sunset;
+  const leftMin = up ? Math.round((place.sunset! - t) / 60e3) : null;
   const cover = coverWindow(hours);
   const inBest = place.best && t >= place.best.from && t < place.best.to;
 
@@ -51,11 +51,9 @@ export function PlaceDay({ place, now }: { place: DayPlace; now: number }) {
         </div>
         <div className="dl-grid">
           <div className="lab-tile">
-            <span className="lab-k">Burn from {fmtTime(t, place.tz)}</span>
-            <strong>{burn === null ? "None" : burn >= 120 ? `${Math.round(burn / 60)} h` : `${burn}′`}</strong>
-            <div className="skins" role="group" aria-label="Skin type">
-              {SKIN.map((s, i) => <button key={s.roman} type="button" aria-pressed={skin === i} onClick={() => setSkin(i)} style={{ ["--tone" as string]: s.tone }} title={s.describe}><span className="sr">Skin type </span>{s.roman}</button>)}
-            </div>
+            <span className="lab-k">Daylight</span>
+            <strong>{leftMin === null ? (place.sunrise !== null && t < place.sunrise ? "Before sunrise" : "After dark") : leftMin >= 60 ? `${Math.floor(leftMin / 60)} h ${leftMin % 60}′` : `${leftMin}′`}</strong>
+            <span className="lab-s">{place.sunrise !== null && place.sunset !== null ? leftMin !== null ? `left · sunset ${fmtTime(place.sunset, place.tz)}` : t < place.sunrise ? `Sunrise ${fmtTime(place.sunrise, place.tz)}` : `Sunset was ${fmtTime(place.sunset, place.tz)}` : "–"}</span>
           </div>
           <div className="lab-tile">
             <span className="lab-k">Wind</span>
